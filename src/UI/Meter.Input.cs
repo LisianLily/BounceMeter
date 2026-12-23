@@ -28,29 +28,10 @@ namespace BounceMeter
                     return;
                 }
             }
-            else if (row == 0)
+            else
             {
-                string prefix = audio.Pattern.Beats + "," + audio.Pattern.Bpm;
-                string item = prefix + "," + audio.Pattern.Serialize();
-                presets.RemoveAll(s => s == prefix || s.StartsWith(prefix + ","));
-                presets.Insert(0, item);
-                if (presets.Count > 9)
-                    presets.RemoveAt(9);
-                Notify("已保存   " + audio.Pattern.Bpm + " BPM");
-            }
-            else if (row <= presets.Count)
-            {
-                if (p.X >= 249)
-                {
-                    presets.RemoveAt(row - 1);
-                    return;
-                }
-
-                string[] parts = presets[row - 1].Split(',');
-                audio.Pattern.Beats = int.Parse(parts[0]);
-                audio.Pattern.Bpm = int.Parse(parts[1]);
-                if (parts.Length == 4)
-                    audio.Pattern.Restore(parts[2], parts[3]);
+                SelectPreset(p);
+                return;
             }
 
             sheet = Sheet.Closed;
@@ -70,6 +51,11 @@ namespace BounceMeter
             offset = 0;
             if (p.Y < 48 && p.X >= 48 && p.X < 100)
                 drag = DragTarget.Window;
+            else if (sheet == Sheet.Presets && p.Y >= ListTop && p.Y < ListTop + ListHeight)
+            {
+                drag = DragTarget.PresetList;
+                scrollStart = presetOffset;
+            }
             else if (sheet == Sheet.Closed && !mini && p.Y >= 295 && p.Y < 468)
                 drag = (DragTarget)Column(p);
             else if (sheet == Sheet.Closed && p.Y >= 48 && p.Y < (mini ? 143 : 289))
@@ -88,6 +74,7 @@ namespace BounceMeter
             }
             else
                 lastHit = -1;
+            if (sheet == Sheet.Presets) InvalidateVisual();
             if (sheet == Sheet.Closed && p.Y > Bottom - 30 && p.X >= 160)
                 Tap(clock.ElapsedMilliseconds);
         }
@@ -99,6 +86,11 @@ namespace BounceMeter
             if (!moved && (p - down).Length < 5)
                 return;
             moved = true;
+            if (drag == DragTarget.PresetList)
+            {
+                ScrollPresets(scrollStart + down.Y - p.Y);
+                return;
+            }
             if (drag == DragTarget.Lane)
             {
                 lastHit = -1;
@@ -159,7 +151,10 @@ namespace BounceMeter
             if (p.Y < 48)
             {
                 if (p.X < 48)
+                {
+                    ResetPresetPanel();
                     sheet = sheet == Sheet.Presets ? Sheet.Closed : Sheet.Presets;
+                }
                 else if (p.X < 100)
                     return;
                 else if (p.X < 140)
@@ -197,6 +192,8 @@ namespace BounceMeter
 
         void KeyPress(object sender, KeyEventArgs e)
         {
+            if (nameOverlay != null)
+                return;
             if (e.IsRepeat && (e.Key == Key.Space || e.Key == Key.T || e.Key == Key.B))
                 return;
             switch (e.Key)
@@ -312,6 +309,8 @@ namespace BounceMeter
             {
                 if (sheet == Sheet.Closed)
                     Step(e.GetPosition(this).Y < 295 ? 1 : Column(e.GetPosition(this)), Math.Sign(e.Delta));
+                else if (sheet == Sheet.Presets)
+                    ScrollPresets(presetOffset - RowHeight * e.Delta / 120.0);
             };
             w.KeyDown += KeyPress;
         }

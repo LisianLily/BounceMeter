@@ -2,11 +2,11 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.1/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.1/BounceMeter-Win11.zip)** · [1.0.1 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.1)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.2/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.2/BounceMeter-Win11.zip)** · [1.0.2 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.2)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
-| ![五拍，第三拍音量最高](docs/images/multi.png) | ![深色模式下的小球与底板](docs/images/dark.png) |
+| ![五拍，第三拍音量最高](docs/images/multi.png) | ![深色模式下的三种底板](docs/images/dark.png) |
 
 | 迷你窗口 | 音效与外观 |
 | --- | --- |
@@ -26,10 +26,16 @@
 
 1. 上下拖动 **BEATS** 选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用 **TEMPO** 选择速度术语。三个滚轮都支持鼠标滚轮和触控。
 2. 按空格或点击左下角播放键。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
-3. 按住任意一列上下拖动调节该拍音量。拖到 0% 即可静音，拍位仍然保留。双击或双轻触该列，在灰、白、黑三种音色间切换。
-4. 打开左上角文件夹保存预设。程序保留最近九组拍数、速度和逐拍设置。以相同拍数和速度再次保存会更新已有预设。
+3. 按住任意一列上下拖动调节该拍音量。拖到 0% 即可静音，拍位仍然保留。双击或双轻触该列切换音色。浅色模式下三种底板为灰、白、黑，深色模式下依次为棕色、深灰橙边和亮橙色。
+4. 打开左上角文件夹，点击「保存」。输入名称，例如“副歌练习”，或保留默认名称“4 拍 120 BPM”。名称留空时自动使用默认名称。若拍数和速度与已有预设相同，点击「更新」可修改原预设。程序保留最近九组预设。
+
+预设列表用小柱图显示每拍音量，勾选标记表示与当前节拍匹配。滚动鼠标滚轮或上下滑动可浏览列表。点选一行即可调用。点击「编辑」后，点铅笔图标重命名，点垃圾桶图标再确认即可删除。
 
 例如，练习四拍时可以把第一拍调到 100%，第二、四拍调到 45%，第三拍调到 70%。再将第四拍静音，听听下一小节的第一拍能否和自己的节奏对齐。
+
+| 节拍预设 | 保存名称 |
+| --- | --- |
+| ![带有名称和逐拍缩略图的节拍预设](docs/images/presets-dark.png) | ![预填拍数和速度的保存弹窗](docs/images/name-dark.png) |
 
 ## TEMPO 和 BPM
 
@@ -93,4 +99,4 @@ TEMPO 滚轮用意大利语速度术语快速选速。下表是参考 iOS 录屏
 
 ## 素材说明
 
-本项目是独立开发的 Windows 实现，界面与交互参考 iOS BounceMeter。图标由提供的原图调整圆角，九段单拍采样取自提供的 iOS 录屏。音频资源为 24 kHz、16 位小端单声道 PCM，按 Woodblocks、Click、Sticks 分组，每组三种音色依次为灰、白、黑。项目未附带原始录屏。
+本项目是独立开发的 Windows 实现，界面与交互参考 iOS BounceMeter。图标由提供的原图调整圆角，九段单拍采样取自提供的 iOS 录屏。音频资源为 24 kHz、16 位小端单声道 PCM，按 Woodblocks、Click、Sticks 分组，每组三种音色在浅色模式下分别用灰、白、黑三种底板表示。项目未附带原始录屏。

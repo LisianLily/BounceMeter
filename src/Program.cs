@@ -23,7 +23,7 @@ namespace BounceMeter
                 WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
             var meter = new Meter(w, test);
-            w.Content = meter;
+            w.Content = meter.Host;
             meter.Resize();
             if (test)
             {

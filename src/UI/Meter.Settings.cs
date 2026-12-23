@@ -7,9 +7,9 @@ namespace BounceMeter
     internal sealed partial class Meter
     {
         readonly List<string> presets = new List<string>();
-        static readonly string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BounceMeter", "settings.txt");
+        static readonly string settingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BounceMeter", "settings.txt");
         // The first eight fields also support settings created before per-beat controls.
-        void LoadSettings()
+        void LoadSettings(string file)
         {
             try
             {
@@ -31,11 +31,11 @@ namespace BounceMeter
                 appearance = a[3] == "Auto" ? Appearance.System : a[3] == "True" ? Appearance.Dark : Appearance.Light;
                 mini = a[4] == "True";
                 win.Topmost = a[5] == "True";
-                for (int i = 1; i < lines.Length && i <= 9; i++)
+                for (int i = 1; i < lines.Length && i <= PresetLimit; i++)
                 {
-                    var b = lines[i].Split(',');
+                    var b = SplitPreset(lines[i]);
                     int n, m;
-                    if ((b.Length == 2 || b.Length == 4) && int.TryParse(b[0], out n) && int.TryParse(b[1], out m) && n >= 1 && n <= 16 && m >= TempoScale.MinBpm && m <= TempoScale.MaxBpm)
+                    if ((b.Length == 2 || b.Length >= 4) && int.TryParse(b[0], out n) && int.TryParse(b[1], out m) && n >= 1 && n <= 16 && m >= TempoScale.MinBpm && m <= TempoScale.MaxBpm)
                         presets.Add(lines[i]);
                 }
             }
@@ -45,7 +45,7 @@ namespace BounceMeter
             }
         }
 
-        void Save()
+        void Save(string file)
         {
             try
             {

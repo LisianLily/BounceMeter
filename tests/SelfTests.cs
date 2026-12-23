@@ -11,11 +11,11 @@ namespace BounceMeter
         void Snapshot(string name)
         {
             InvalidateVisual();
-            Measure(new Size(320, HeightNow));
-            Arrange(new Rect(0, 0, 320, HeightNow));
-            UpdateLayout();
+            Host.Measure(new Size(320, HeightNow));
+            Host.Arrange(new Rect(0, 0, 320, HeightNow));
+            Host.UpdateLayout();
             var bmp = new RenderTargetBitmap(320, HeightNow, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(this);
+            bmp.Render(Host);
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
             using (var f = File.Create(name + ".png"))
@@ -56,11 +56,15 @@ namespace BounceMeter
             audio.Pattern.Tones[0] = 0;
             audio.Pattern.Tones[4] = 2;
             sheet = Sheet.Presets;
-            SelectRow(new Point(160, 73));
+            Snapshot("presets-empty");
+            SelectRow(new Point(248, 137));
+            if (nameInput.Text != "5 拍 77 BPM") throw new Exception("default name");
+            Snapshot("name-light");
+            FinishNameEditor(true);
             audio.Pattern.Volumes[2] = 0;
             audio.Pattern.Tones[4] = 0;
             sheet = Sheet.Presets;
-            SelectRow(new Point(160, 121));
+            SelectRow(new Point(110, 260));
             until = 0;
             if (audio.Pattern.Volumes[2] != 100 || audio.Pattern.Tones[4] != 2)
                 throw new Exception("restore");
@@ -132,9 +136,114 @@ namespace BounceMeter
             Tap(1000);
             if (audio.Pattern.Bpm != 120)
                 throw new Exception("TAP");
+            CheckPresetPanel();
             CheckTempoScale();
             CheckAudio();
-            File.WriteAllText("test.log", "17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+            CheckDarkPalette();
+            File.WriteAllText("test.log", "Preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+        }
+
+        void CheckDarkPalette()
+        {
+            ApplyAppearance(true);
+            int[] levels = { 48, 72, 100, 72, 53, 100 };
+            int[] voices = { 1, 0, 0, 0, 2, 0 };
+            audio.Pattern.Beats = 6;
+            audio.Pattern.Bpm = 190;
+            Array.Copy(levels, audio.Pattern.Volumes, 6);
+            Array.Copy(voices, audio.Pattern.Tones, 6);
+            revealEnd = until = 0;
+            lastTap = rotated = switched = -1000;
+            Snapshot("dark-six");
+            sheet = Sheet.Presets;
+            ShowNameEditor();
+            Snapshot("name-dark");
+            FinishNameEditor(false);
+            sheet = Sheet.Closed;
+        }
+
+        void CheckPresetPanel()
+        {
+            presets.Clear();
+            var save = new Point(248, 137);
+            var folder = new Point(26, 24);
+            var edit = new Point(280, 210);
+            var beats = new[] { 16, 1, 4, 6, 5, 3, 4 };
+            var speeds = new[] { 300, 24, 132, 109, 77, 65, 97 };
+            for (int i = 0; i < beats.Length; i++)
+            {
+                audio.Pattern.Bpm = speeds[i];
+                audio.Pattern.Beats = beats[i];
+                for (int j = 0; j < beats[i]; j++)
+                    audio.Pattern.Volumes[j] = j == 0 ? 100 : (j * 37 + i * 13) % 90;
+                Begin(folder); End(folder);
+                Begin(save); End(save);
+                if (i == 6) nameInput.Text = "每日练习, A 段";
+                if (i == 5) nameInput.Text = "三拍子";
+                if (i == 4) nameInput.Text = "五拍重音练习";
+                if (i == 3) nameInput.Text = " ";
+                FinishNameEditor(true);
+            }
+            if (PresetName(SplitPreset(presets[3])) != "6 拍 109 BPM") throw new Exception("empty label");
+            Begin(folder); End(folder);
+            if (presets.Count != 7 || sheet != Sheet.Presets) throw new Exception("save panel");
+            ApplyAppearance(false);
+            Snapshot("presets");
+            ApplyAppearance(true);
+            Snapshot("presets-dark");
+            SelectRow(save);
+            if (nameInput.Text != "每日练习, A 段") throw new Exception("saved label");
+            nameInput.Text = "discard";
+            FinishNameEditor(false);
+            SelectRow(save);
+            if (nameInput.Text != "每日练习, A 段") throw new Exception("cancel label");
+            FinishNameEditor(true);
+            if (presets.Count != 7) throw new Exception("update slot");
+            presets.Add("7,120");
+            presets.Add("8,150");
+            Begin(folder); End(folder);
+            var bottom = new Point(120, 500);
+            var top = new Point(120, 240);
+            Begin(bottom); Move(top); End(top);
+            if (sheet != Sheet.Presets || presetOffset != 4 * RowHeight) throw new Exception("preset scroll");
+            Snapshot("presets-end");
+            Begin(edit); End(edit);
+            SelectRow(bottom);
+            if (nameInput.Text != "8 拍 150 BPM") throw new Exception("legacy name");
+            nameInput.Text = "慢练, 加速";
+            FinishNameEditor(true);
+            if (PresetName(SplitPreset(presets[8])) != "慢练, 加速") throw new Exception("rename");
+            string temporaryFile = Path.GetTempFileName();
+            try
+            {
+                var original = presets.ToArray();
+                Save(temporaryFile);
+                presets.Clear();
+                LoadSettings(temporaryFile);
+                if (presets.Count != original.Length) throw new Exception("preset file count");
+                for (int i = 0; i < original.Length; i++)
+                    if (original[i] != presets[i]) throw new Exception("preset file content");
+            }
+            finally
+            {
+                File.Delete(temporaryFile);
+            }
+            Begin(edit); End(edit);
+            var trash = new Point(281, 500);
+            Begin(trash); End(trash);
+            if (presets.Count != 9 || pendingDelete != 8) throw new Exception("confirm deletion");
+            Snapshot("presets-delete");
+            SelectRow(new Point(190, 500));
+            if (presets.Count != 9 || pendingDelete != -1) throw new Exception("cancel deletion");
+            SelectRow(trash);
+            SelectRow(trash);
+            if (presets.Count != 8 || presetOffset != 3 * RowHeight) throw new Exception("delete preset");
+            SelectRow(edit);
+            SelectRow(bottom);
+            if (audio.Pattern.Bpm != 120 || audio.Pattern.Beats != 7) throw new Exception("legacy preset");
+            audio.Pattern.Beats = 1;
+            ResetPresetPanel();
+            ApplyAppearance(WindowsDark());
         }
 
         void CheckTempoScale()

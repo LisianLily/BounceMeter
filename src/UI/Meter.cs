@@ -10,6 +10,7 @@ namespace BounceMeter
     {
         readonly Player audio = new Player();
         readonly Window win;
+        internal readonly System.Windows.Controls.Grid Host = new System.Windows.Controls.Grid();
         readonly Stopwatch clock = Stopwatch.StartNew();
         bool dark, mini, playing;
         enum Sheet
@@ -20,7 +21,7 @@ namespace BounceMeter
         }
 
         Sheet sheet;
-        enum DragTarget { None = -1, Beats, Bpm, Tempo, Window, Lane, Button }
+        enum DragTarget { None = -1, Beats, Bpm, Tempo, Window, Lane, Button, PresetList }
         DragTarget drag = DragTarget.None;
         int HeightNow
         {
@@ -49,9 +50,10 @@ namespace BounceMeter
         internal Meter(Window w, bool test)
         {
             win = w;
+            Host.Children.Add(this);
             audio.SilentTest = test;
             if (!test)
-                LoadSettings();
+                LoadSettings(settingsFile);
             ApplyAppearance(WindowsDark());
             w.SourceInitialized += (s, e) =>
             {
@@ -64,7 +66,7 @@ namespace BounceMeter
                 CompositionTarget.Rendering -= Frame;
                 audio.Stop();
                 if (!test)
-                    Save();
+                    Save(settingsFile);
             };
         }
     }

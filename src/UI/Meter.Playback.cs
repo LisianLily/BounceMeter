@@ -43,7 +43,9 @@ namespace BounceMeter
         void Frame(object sender, EventArgs args)
         {
             long now = clock.ElapsedMilliseconds;
-            InvalidateVisual();
+            // The preset list is static even while playback continues.
+            if (sheet != Sheet.Presets)
+                InvalidateVisual();
             if (!playing && now >= until && now >= revealEnd && now - lastTap >= 150 && now - switched >= 180)
             {
                 CompositionTarget.Rendering -= Frame;
@@ -83,6 +85,7 @@ namespace BounceMeter
             int? estimate = tapTempo.Record(now);
             if (estimate.HasValue)
                 audio.Pattern.Bpm = Clamp(estimate.Value, TempoScale.MinBpm, TempoScale.MaxBpm);
+            InvalidateVisual();
             InvalidateVisual();
         }
 

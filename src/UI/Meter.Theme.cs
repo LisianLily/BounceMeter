@@ -60,7 +60,7 @@ namespace BounceMeter
             return IntPtr.Zero;
         }
 
-        Brush bg, ink, muted, plate, band, edge, active;
+        Brush bg, ink, muted, plate, band, edge, active, ball;
         static Brush ColorOf(string hex)
         {
             var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex));
@@ -70,13 +70,18 @@ namespace BounceMeter
 
         void Theme()
         {
-            bg = ColorOf(dark ? "191A1D" : "FFFFFF");
-            ink = ColorOf(dark ? "F6F6F7" : "1D1D20");
-            muted = ColorOf(dark ? "C1C3C8" : "606166");
-            plate = ColorOf(dark ? "292B30" : "F1F1F3");
-            band = ColorOf(dark ? "404247" : "E7E7EA");
-            edge = ColorOf(dark ? "383A40" : "E4E4E7");
-            active = ColorOf(dark ? "63DECA" : "007D70");
+            bg = ColorOf(dark ? "0C0C0C" : "FFFFFF");
+            ink = ColorOf(dark ? "E5E5E7" : "1D1D20");
+            muted = ColorOf(dark ? "999999" : "606166");
+            plate = ColorOf(dark ? "191919" : "F1F1F3");
+            band = ColorOf(dark ? "1F1F21" : "E7E7EA");
+            edge = ColorOf(dark ? "333333" : "E4E4E7");
+            active = ColorOf(dark ? "FF9626" : "007D70");
+            ball = dark ? active : ColorOf("434343");
+            presetTint = ColorOf(dark ? "302215" : "E4F6F2");
+            presetBar = ColorOf(dark ? "B47735" : "64757E");
+            presetDanger = ColorOf(dark ? "FF918B" : "C23836");
+            presetFaint = ColorOf(dark ? "53565B" : "C2C9CD");
             labels.Clear();
         }
     }

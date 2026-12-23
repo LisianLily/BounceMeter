@@ -6,12 +6,27 @@ namespace BounceMeter
 {
     internal sealed partial class Meter
     {
-        static readonly Color[] tones =
+        static readonly Color[] lightTones =
         {
             Color.FromRgb(177, 177, 177),
             Color.FromRgb(252, 252, 252),
             Color.FromRgb(46, 46, 46)
         };
+        // Medium, soft and bright voices keep the same audio indices in both themes.
+        static readonly Color[] darkTones =
+        {
+            Color.FromRgb(102, 67, 30),
+            Color.FromRgb(25, 25, 25),
+            Color.FromRgb(255, 150, 38)
+        };
+
+        Color[] TonePalette { get { return dark ? darkTones : lightTones; } }
+
+        static byte Blend(byte from, byte to, double amount)
+        {
+            return (byte)Math.Round(from + (to - from) * amount);
+        }
+
         long revealEnd = -1000, rotated = -1000, switched = -1000;
         int selected, lastHit = -1, startVolume;
         long lastHitTime;
@@ -79,7 +94,8 @@ namespace BounceMeter
             double width = Pitch - Gap, height = mini ? 10 : 16;
             double bottom = Floor - height;
             double dip = (mini ? 3 : 7) * bounce * visible;
-            var stroke = ColorOf(dark ? "55FFFFFF" : "26000000");
+            var tones = TonePalette;
+            var stroke = dark ? active : ColorOf("26000000");
             var shadow = ColorOf("0B000000");
             double reveal = drag == DragTarget.Lane ? 1 : Math.Max(0, Math.Min(1, (revealEnd - now) / 220.0));
             for (int i = 0; i < n; i++)
@@ -111,10 +127,11 @@ namespace BounceMeter
 
                 int a = ((int)Math.Floor(turn) + 3) % 3;
                 double t = turn - Math.Floor(turn);
-                byte c = (byte)Math.Round(tones[a].R * (1 - t) + tones[(a + 1) % 3].R * t);
+                Color from = tones[a], to = tones[(a + 1) % 3];
+                Color fill = Color.FromRgb(Blend(from.R, to.R, t), Blend(from.G, to.G, t), Blend(from.B, to.B, t));
                 for (int j = 3; j > 0; j--)
                     Box(left - j / 2.0, y + j, width + j, height + j, height / 2, shadow);
-                Box(left, y, width, height, height / 2, new SolidColorBrush(Color.FromRgb(c, c, c)), stroke);
+                Box(left, y, width, height, height / 2, new SolidColorBrush(fill), stroke);
             }
 
             if (visible > 0)
@@ -124,7 +141,7 @@ namespace BounceMeter
                 double x = Center(current) + (Center(next) - Center(current)) * f;
                 double y = bottom - radius - bounce * peak * (0.10 + 0.90 * audio.Pattern.Volumes[next] / 100.0);
                 dc.PushOpacity(visible);
-                dc.DrawEllipse(ColorOf(dark ? "EDEDED" : "434343"), null, new Point(x, y), radius, radius);
+                dc.DrawEllipse(ball, null, new Point(x, y), radius, radius);
                 dc.Pop();
             }
 

@@ -23,8 +23,10 @@ namespace BounceMeter
             dc.DrawRoundedRectangle(fill, line == null ? null : new Pen(line, stroke), new Rect(x, y, w, h), r, r);
         }
 
-        void Text(string s, double x, double y, double size, Brush b, bool bold = false, string font = "Segoe UI")
+        double Text(string s, double x, double y, double size, Brush b, bool bold = false, string font = "Segoe UI", bool left = false)
         {
+            if (sheet == Sheet.Presets && font == "Segoe UI")
+                font = "Segoe UI, Microsoft YaHei UI";
             string key = s + "|" + size + b.ToString() + bold + font;
             FormattedText t;
             if (!labels.TryGetValue(key, out t))
@@ -34,7 +36,8 @@ namespace BounceMeter
                 t = labels[key] = new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(new FontFamily(font), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             }
 
-            dc.DrawText(t, new Point(x - t.Width / 2, y - t.Height / 2));
+            dc.DrawText(t, new Point(left ? x : x - t.Width / 2, y - t.Height / 2));
+            return t.Width;
         }
 
         void Icon(string glyph, double x, double y, Brush b, double size = 17)
@@ -52,18 +55,26 @@ namespace BounceMeter
         {
             dc = context;
             Box(0.5, 0.5, 319, HeightNow - 1, 15, bg, edge);
-            Icon("\uE8B7", 26, 24, ink, 20);
+            if (sheet == Sheet.Presets)
+                Box(8, 6, 36, 36, 11, presetTint);
+            Icon("\uE8B7", 26, 24, dark || sheet == Sheet.Presets ? active : ink, 20);
             if (mini)
                 Text(audio.Pattern.Bpm + " BPM", 72, 24, 13, ink, true);
             else
                 for (int i = 0; i < 3; i++)
                     for (int j = 0; j < 2; j++)
                         Box(63 + i * 7, 19 + j * 7, 3, 3, 2, muted);
-            Icon(mini ? "\uE740" : "\uE73F", 120, 24, ink);
+            Icon(mini ? "\uE740" : "\uE73F", 120, 24, dark ? active : ink);
             Icon(win.Topmost ? "\uE840" : "\uE718", 160, 24, win.Topmost ? active : muted);
-            Icon("\uE700", 200, 24, ink, 19);
+            Icon("\uE700", 200, 24, dark ? active : ink, 19);
             Box(235, 23, 16, 1.5, 0.75, muted);
             Icon("\uE8BB", 291, 24, muted, 15);
+            if (sheet == Sheet.Presets)
+            {
+                DrawPresets();
+                dc = null;
+                return;
+            }
             Stage();
             if (!mini)
             {
@@ -80,19 +91,19 @@ namespace BounceMeter
 
             Pill(84, Bottom, plate);
             if (playing)
-                Box(75, Bottom - 9, 18, 18, 1, muted);
+                Box(75, Bottom - 9, 18, 18, 1, dark ? active : muted);
             else
             {
                 dc.PushTransform(new TranslateTransform(78, Bottom));
-                dc.DrawGeometry(muted, null, Geometry.Parse("M0,-11 L18,0 0,11 Z"));
+                dc.DrawGeometry(dark ? active : muted, null, Geometry.Parse("M0,-11 L18,0 0,11 Z"));
                 dc.Pop();
             }
 
             bool flash = clock.ElapsedMilliseconds - lastTap < 140;
             Pill(236, Bottom, flash ? band : plate);
-            Text("TAP", 236, Bottom, 17, flash ? active : muted, true);
-            if (sheet != Sheet.Closed)
-                Panel();
+            Text("TAP", 236, Bottom, 17, dark || flash ? active : muted, true);
+            if (sheet == Sheet.Settings)
+                DrawSettings();
             if (clock.ElapsedMilliseconds < until || (playing && audio.Failed && sheet == Sheet.Closed))
             {
                 Box(49, 65, 222, 34, 16, ink);
@@ -131,33 +142,17 @@ namespace BounceMeter
             "Sticks"
         };
         static readonly double bankWidth = 282.0 / banks.Length;
-        void Panel()
+        void DrawSettings()
         {
-            Box(8, 46, 304, sheet == Sheet.Settings ? 105 : HeightNow - 52, 13, bg, edge);
-            if (sheet == Sheet.Settings)
-            {
-                Box(17, 53, 286, 40, 10, plate);
-                Box(19 + audio.Pattern.Bank * bankWidth, 55, bankWidth, 36, 9, bg, edge);
-                for (int i = 0; i < banks.Length; i++)
-                    Text(banks[i], 19 + (i + 0.5) * bankWidth, 73, 13, i == audio.Pattern.Bank ? active : muted, true);
-                Box(17, 101, 286, 40, 10, plate);
-                Box(19 + (int)appearance * 94, 103, 94, 36, 9, bg, edge);
-                for (int i = 0; i < appearances.Length; i++)
-                    Text(appearances[i], 66 + i * 94, 121, 14, i == (int)appearance ? active : muted, true);
-            }
-            else
-            {
-                Text("保存当前节拍   ＋", 160, 73, 15, active, true);
-                for (int i = 0; i < presets.Count; i++)
-                {
-                    string[] parts = presets[i].Split(',');
-                    Text(parts[0] + " 拍     " + parts[1] + " BPM", 139, 121 + i * 48, 16, ink);
-                    Icon("\uE74D", 278, 121 + i * 48, muted);
-                }
-
-                if (presets.Count == 0)
-                    Text("暂无预设", 160, 130, 14, muted);
-            }
+            Box(8, 46, 304, 105, 13, bg, edge);
+            Box(17, 53, 286, 40, 10, plate);
+            Box(19 + audio.Pattern.Bank * bankWidth, 55, bankWidth, 36, 9, bg, edge);
+            for (int i = 0; i < banks.Length; i++)
+                Text(banks[i], 19 + (i + 0.5) * bankWidth, 73, 13, i == audio.Pattern.Bank ? active : muted, true);
+            Box(17, 101, 286, 40, 10, plate);
+            Box(19 + (int)appearance * 94, 103, 94, 36, 9, bg, edge);
+            for (int i = 0; i < appearances.Length; i++)
+                Text(appearances[i], 66 + i * 94, 121, 14, i == (int)appearance ? active : muted, true);
         }
     }
 }
