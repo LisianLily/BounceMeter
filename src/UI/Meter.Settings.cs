@@ -23,7 +23,7 @@ namespace BounceMeter
                 if (a.Length >= 8)
                     audio.Pattern.Bank = Clamp(int.Parse(a[7]), 0, banks.Length - 1);
                 audio.Pattern.Beats = Clamp(int.Parse(a[0]), 1, 16);
-                audio.Pattern.Bpm = Clamp(int.Parse(a[1]), 20, 300);
+                audio.Pattern.Bpm = Clamp(int.Parse(a[1]), TempoScale.MinBpm, TempoScale.MaxBpm);
                 int oldVolume = Clamp(int.Parse(a[2]), 0, 100);
                 audio.Pattern.Reset(oldVolume, oldTone);
                 if (a.Length >= 10)
@@ -35,7 +35,7 @@ namespace BounceMeter
                 {
                     var b = lines[i].Split(',');
                     int n, m;
-                    if ((b.Length == 2 || b.Length == 4) && int.TryParse(b[0], out n) && int.TryParse(b[1], out m) && n >= 1 && n <= 16 && m >= 20 && m <= 300)
+                    if ((b.Length == 2 || b.Length == 4) && int.TryParse(b[0], out n) && int.TryParse(b[1], out m) && n >= 1 && n <= 16 && m >= TempoScale.MinBpm && m <= TempoScale.MaxBpm)
                         presets.Add(lines[i]);
                 }
             }

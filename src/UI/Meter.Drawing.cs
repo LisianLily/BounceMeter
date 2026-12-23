@@ -8,45 +8,13 @@ namespace BounceMeter
 {
     internal sealed partial class Meter
     {
-        static readonly string[] names =
-        {
-            "Grave",
-            "Largo",
-            "Larghetto",
-            "Adagio",
-            "Adagietto",
-            "Andante",
-            "Andantino",
-            "Moderato",
-            "Allegretto",
-            "Allegro",
-            "Vivace",
-            "Presto",
-            "Prestissimo"
-        };
-        static readonly int[] rates =
-        {
-            20,
-            40,
-            60,
-            66,
-            73,
-            77,
-            90,
-            108,
-            112,
-            120,
-            156,
-            168,
-            200
-        };
         DrawingContext dc;
         Dictionary<string, FormattedText> labels = new Dictionary<string, FormattedText>();
         int Tempo
         {
             get
             {
-                return Array.FindLastIndex(rates, r => r <= audio.Pattern.Bpm);
+                return TempoScale.NearestIndex(audio.Pattern.Bpm);
             }
         }
 
@@ -141,7 +109,7 @@ namespace BounceMeter
             for (int j = -4; j <= 4; j++)
             {
                 int n = value + j;
-                if (c == 0 ? (n < 1 || n > 16) : c == 1 ? (n < 20 || n > 300) : (n < 0 || n >= names.Length))
+                if (c == 0 ? (n < 1 || n > 16) : c == 1 ? (n < TempoScale.MinBpm || n > TempoScale.MaxBpm) : (n < 0 || n >= TempoScale.Count))
                     continue;
                 double d = j + shift, a = Math.Abs(d);
                 if (a >= 3.4)
@@ -150,7 +118,7 @@ namespace BounceMeter
                 double y = 396 + 23 * d - 0.55 * d * d * d;
                 dc.PushOpacity(Math.Pow(1 - a / 3.4, 1.65));
                 dc.PushTransform(new ScaleTransform(1 - 0.022 * a, 1 - 0.065 * a * a, x, y));
-                Text(c == 2 ? names[n] : n.ToString(), x, y, c == 2 ? 20 : 22, ink);
+                Text(c == 2 ? TempoScale.At(n).Name : n.ToString(), x, y, c == 2 ? 20 : 22, ink);
                 dc.Pop();
                 dc.Pop();
             }

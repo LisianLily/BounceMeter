@@ -18,9 +18,15 @@ namespace BounceMeter
             if (col == 0)
                 audio.Pattern.Beats = Clamp(audio.Pattern.Beats + delta, 1, 16);
             else if (col == 1)
-                audio.Pattern.Bpm = Clamp(audio.Pattern.Bpm + delta, 20, 300);
+                audio.Pattern.Bpm = Clamp(audio.Pattern.Bpm + delta, TempoScale.MinBpm, TempoScale.MaxBpm);
             else
-                audio.Pattern.Bpm = rates[Clamp(Tempo + delta, 0, names.Length - 1)];
+            {
+                int current = Tempo;
+                int next = Clamp(current + delta, 0, TempoScale.Count - 1);
+                // Scrolling past the end must not reset a manual 300 BPM to 190.
+                if (next != current || delta == 0)
+                    audio.Pattern.Bpm = TempoScale.At(next).Bpm;
+            }
             InvalidateVisual();
         }
 
@@ -76,7 +82,7 @@ namespace BounceMeter
             Animate();
             int? estimate = tapTempo.Record(now);
             if (estimate.HasValue)
-                audio.Pattern.Bpm = Clamp(estimate.Value, 20, 300);
+                audio.Pattern.Bpm = Clamp(estimate.Value, TempoScale.MinBpm, TempoScale.MaxBpm);
             InvalidateVisual();
         }
 

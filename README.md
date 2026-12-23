@@ -2,7 +2,7 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Win11.zip)** · [1.0.0 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.0)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.1/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.1/BounceMeter-Win11.zip)** · [1.0.1 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.1)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
@@ -30,6 +30,26 @@
 4. 打开左上角文件夹保存预设。程序保留最近九组拍数、速度和逐拍设置。以相同拍数和速度再次保存会更新已有预设。
 
 例如，练习四拍时可以把第一拍调到 100%，第二、四拍调到 45%，第三拍调到 70%。再将第四拍静音，听听下一小节的第一拍能否和自己的节奏对齐。
+
+## TEMPO 和 BPM
+
+Tempo 指音乐进行的快慢，BPM 是每分钟的拍数。比如谱上写着 ♩ = 120，就以四分音符为一拍，每半秒打一拍。BEATS 决定每小节有几拍，不会改变两拍之间的时间。
+
+TEMPO 滚轮用意大利语速度术语快速选速。下表是参考 iOS 录屏整理的预设值。不同作品和节拍器对这些术语的速度划分可能不同，乐谱有明确数字时可以直接调 BPM。
+
+| TEMPO | BPM | TEMPO | BPM |
+| --- | ---: | --- | ---: |
+| Larghissimo | 24 | Moderato | 97 |
+| Grave | 40 | Allegretto | 109 |
+| Lento | 45 | Allegro | 132 |
+| Largo | 50 | Vivace | 140 |
+| Larghetto | 55 | Vivacissimo | 150 |
+| Adagio | 65 | Allegrissimo | 167 |
+| Adagietto | 69 | Presto | 177 |
+| Andante | 77 | Prestissimo | 190 |
+| Andantino | 83 | | |
+
+手动调速和 TAP 测速保留实际 BPM，TEMPO 显示最接近的预设，距离相同时取较快的一档。例如选中 Prestissimo 会调到 190 BPM，继续滚动 BPM 列可以加速到 300 BPM。
 
 ## 窗口与快捷键
 
@@ -59,7 +79,7 @@
 
 生成安装版需要 [Inno Setup](https://jrsoftware.org/isinfo.php)（已验证 6.7.3）。将 `ISCC.exe` 加入 PATH，或把环境变量 `ISCC_PATH` 设为其完整路径。运行 `.\build.ps1 -Package -Installer` 可用同一份 EXE 生成两种发布包。已有编译好的程序时，运行 `.\scripts\build-installer.ps1` 可直接打包，版本号自动读取自根目录中的 EXE。
 
-自测通过 `--test` 运行，跳过用户设置读写，向音频设备提交静音数据。自测另外检查生成的 PCM 波形，覆盖逐拍增益、静音、音色以及 137 BPM 下一分钟的拍点数量与位置。日志和预览图位于 `artifacts/test/`。触控手感和实际音频延迟需要在目标硬件上检查。
+自测通过 `--test` 运行，跳过用户设置读写，向音频设备提交静音数据。自测另外检查生成的 PCM 波形，覆盖逐拍增益、静音、音色以及 137 BPM 下一分钟的拍点数量与位置、300 BPM 下的拍点间隔和 17 个速度预设。日志和预览图位于 `artifacts/test/`。触控手感和实际音频延迟需要在目标硬件上检查。
 
 | 路径 | 内容 |
 | --- | --- |

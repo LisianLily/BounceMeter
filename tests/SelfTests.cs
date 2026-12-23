@@ -132,8 +132,51 @@ namespace BounceMeter
             Tap(1000);
             if (audio.Pattern.Bpm != 120)
                 throw new Exception("TAP");
+            CheckTempoScale();
             CheckAudio();
-            File.WriteAllText("test.log", "TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 onsets in 60s while switching tones. waveOut failed=" + failed + ", position=" + pos);
+            File.WriteAllText("test.log", "17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+        }
+
+        void CheckTempoScale()
+        {
+            int[] expected = { 24, 40, 45, 50, 55, 65, 69, 77, 83, 97, 109, 132, 140, 150, 167, 177, 190 };
+            if (TempoScale.Count != expected.Length)
+                throw new Exception("tempo count");
+            audio.Pattern.Bpm = 20;
+            Step(1, -1);
+            Step(2, -1);
+            if (audio.Pattern.Bpm != 20 || Tempo != 0)
+                throw new Exception("minimum BPM");
+
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Step(2, i == 0 ? 0 : 1);
+                if (Tempo != i || audio.Pattern.Bpm != expected[i])
+                    throw new Exception("tempo step " + i);
+                if (i == 0 || i == 11 || i == 14)
+                    Snapshot("tempo-" + expected[i]);
+            }
+
+            for (int bpm = 20; bpm <= 300; bpm++)
+            {
+                audio.Pattern.Bpm = bpm;
+                int distance = Math.Abs(TempoScale.At(Tempo).Bpm - bpm);
+                foreach (int preset in expected)
+                    if (Math.Abs(preset - bpm) < distance)
+                        throw new Exception("nearest tempo " + bpm);
+            }
+            Step(1, 1);
+            Step(2, 1);
+            if (audio.Pattern.Bpm != 300 || TempoScale.At(Tempo).Name != "Prestissimo")
+                throw new Exception("maximum BPM");
+            Snapshot("tempo-300");
+            Step(2, -1);
+            if (audio.Pattern.Bpm != 177)
+                throw new Exception("descending tempo");
+            Tap(5000);
+            Tap(5150);
+            if (audio.Pattern.Bpm != 300)
+                throw new Exception("TAP maximum");
         }
 
         static void CheckAudio()
@@ -194,6 +237,16 @@ namespace BounceMeter
 
             if (count != 137 || Math.Abs(r.phase + r.beat - 1) > 0.000001)
                 throw new Exception("timing");
+
+            var fastest = new Rhythm();
+            var second = new short[Rhythm.SampleRate];
+            fastest.Fill(second, 300, 1, new[] { 100 }, new[] { 0 }, 0);
+            // Five identical hits per second, separated by 9,600 samples.
+            if (Array.TrueForAll(second, sample => sample == 0))
+                throw new Exception("silent maximum BPM");
+            for (int i = 9600; i < second.Length; i++)
+                if (second[i] != second[i - 9600])
+                    throw new Exception("300 BPM timing");
         }
     }
 }
