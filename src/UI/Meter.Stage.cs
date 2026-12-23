@@ -1,0 +1,139 @@
+using System;
+using System.Windows;
+using System.Windows.Media;
+
+namespace BounceMeter
+{
+    internal sealed partial class Meter
+    {
+        static readonly Color[] tones =
+        {
+            Color.FromRgb(177, 177, 177),
+            Color.FromRgb(252, 252, 252),
+            Color.FromRgb(46, 46, 46)
+        };
+        long revealEnd = -1000, rotated = -1000, switched = -1000;
+        int selected, lastHit = -1, startVolume;
+        long lastHitTime;
+        double Floor
+        {
+            get
+            {
+                return mini ? 135 : 278;
+            }
+        }
+
+        double Travel
+        {
+            get
+            {
+                return Floor - (mini ? 10 : 16) - 48;
+            }
+        }
+
+        double Gap
+        {
+            get
+            {
+                return Math.Min(9, 30.0 / audio.Pattern.Beats);
+            }
+        }
+
+        double Pitch
+        {
+            get
+            {
+                return (294 + Gap) / audio.Pattern.Beats;
+            }
+        }
+
+        double Center(int i)
+        {
+            return 13 + (i + 0.5) * Pitch - Gap / 2;
+        }
+
+        int Lane(double x)
+        {
+            return Clamp((int)Math.Floor((x - 13 + Gap / 2) / Pitch), 0, audio.Pattern.Beats - 1);
+        }
+
+        void Voice()
+        {
+            selected = Math.Min(selected, audio.Pattern.Beats - 1);
+            audio.Pattern.Tones[selected] = (audio.Pattern.Tones[selected] + 1) % 3;
+            rotated = clock.ElapsedMilliseconds;
+            revealEnd = rotated + 850;
+            Animate();
+        }
+
+        void Stage()
+        {
+            long now = clock.ElapsedMilliseconds;
+            int n = audio.Pattern.Beats;
+            double p = playing ? audio.Position : stoppedAt, f = p - Math.Floor(p);
+            int current = (int)p % n, next = (current + 1) % n;
+            // Travel to the next lane, including the return from the last lane.
+            double bounce = 4 * f * (1 - f);
+            double fade = Math.Min(1, (now - switched) / 170.0);
+            double visible = playing ? fade : 1 - fade;
+            double width = Pitch - Gap, height = mini ? 10 : 16;
+            double bottom = Floor - height;
+            double dip = (mini ? 3 : 7) * bounce * visible;
+            var stroke = ColorOf(dark ? "55FFFFFF" : "26000000");
+            var shadow = ColorOf("0B000000");
+            double reveal = drag == DragTarget.Lane ? 1 : Math.Max(0, Math.Min(1, (revealEnd - now) / 220.0));
+            for (int i = 0; i < n; i++)
+            {
+                double x = Center(i), left = x - width / 2;
+                double top = bottom - (bottom - 48) * audio.Pattern.Volumes[i] / 100.0;
+                double y = bottom + (i == current ? dip : 0);
+                Box(left, top, width, y - top + height / 2, 1, plate);
+                double turn = audio.Pattern.Tones[i];
+                if (i == selected)
+                {
+                    turn -= Math.Pow(Math.Max(0, 1 - (now - rotated) / 190.0), 2);
+                    if (reveal > 0)
+                    {
+                        dc.PushOpacity(reveal);
+                        Box(left, top, width, y - top + height / 2, 1, ColorOf(dark ? "22000000" : "10000000"));
+                        double scale = Math.Min(1, width / 34);
+                        for (int k = 0; k < 3; k++)
+                        {
+                            double angle = (k - turn) * Math.PI * 2 / 3;
+                            double r = (6 + 3 * Math.Cos(angle)) * scale;
+                            var dot = new Point(x + 11 * scale * Math.Sin(angle), (mini ? 80 : 107) - 11 * scale * Math.Cos(angle));
+                            dc.DrawEllipse(new SolidColorBrush(tones[k]), new Pen(stroke, 0.8), dot, r, r);
+                        }
+
+                        dc.Pop();
+                    }
+                }
+
+                int a = ((int)Math.Floor(turn) + 3) % 3;
+                double t = turn - Math.Floor(turn);
+                byte c = (byte)Math.Round(tones[a].R * (1 - t) + tones[(a + 1) % 3].R * t);
+                for (int j = 3; j > 0; j--)
+                    Box(left - j / 2.0, y + j, width + j, height + j, height / 2, shadow);
+                Box(left, y, width, height, height / 2, new SolidColorBrush(Color.FromRgb(c, c, c)), stroke);
+            }
+
+            if (visible > 0)
+            {
+                double radius = Math.Min(mini ? 9 : 15, width / 2);
+                double peak = bottom - 2 * radius - 50;
+                double x = Center(current) + (Center(next) - Center(current)) * f;
+                double y = bottom - radius - bounce * peak * (0.10 + 0.90 * audio.Pattern.Volumes[next] / 100.0);
+                dc.PushOpacity(visible);
+                dc.DrawEllipse(ColorOf(dark ? "EDEDED" : "434343"), null, new Point(x, y), radius, radius);
+                dc.Pop();
+            }
+
+            if (drag == DragTarget.Lane && moved)
+            {
+                double x = Math.Max(55, Math.Min(265, Center(selected)));
+                Box(x - 41, 51, 82, 25, 12, ink);
+                Text((selected + 1) + " · " + audio.Pattern.Volumes[selected] + "%", x, 63, 13, bg, true);
+            }
+        }
+    }
+}

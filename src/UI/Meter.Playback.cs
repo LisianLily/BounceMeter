@@ -1,0 +1,85 @@
+using System;
+using System.Windows.Media;
+
+namespace BounceMeter
+{
+    internal sealed partial class Meter
+    {
+        long lastTap = -1000;
+        string notice = "";
+        long until;
+        static int Clamp(int n, int min, int max)
+        {
+            return Math.Max(min, Math.Min(max, n));
+        }
+
+        void Step(int col, int delta)
+        {
+            if (col == 0)
+                audio.Pattern.Beats = Clamp(audio.Pattern.Beats + delta, 1, 16);
+            else if (col == 1)
+                audio.Pattern.Bpm = Clamp(audio.Pattern.Bpm + delta, 20, 300);
+            else
+                audio.Pattern.Bpm = rates[Clamp(Tempo + delta, 0, names.Length - 1)];
+            InvalidateVisual();
+        }
+
+        double stoppedAt;
+        bool animating;
+        void Animate()
+        {
+            if (animating)
+                return;
+            animating = true;
+            CompositionTarget.Rendering += Frame;
+        }
+
+        void Frame(object sender, EventArgs args)
+        {
+            long now = clock.ElapsedMilliseconds;
+            InvalidateVisual();
+            if (!playing && now >= until && now >= revealEnd && now - lastTap >= 150 && now - switched >= 180)
+            {
+                CompositionTarget.Rendering -= Frame;
+                animating = false;
+            }
+        }
+
+        void Toggle()
+        {
+            switched = clock.ElapsedMilliseconds;
+            revealEnd = 0;
+            playing = !playing;
+            if (playing)
+                audio.Start();
+            else
+            {
+                stoppedAt = audio.Position;
+                audio.Stop();
+            }
+
+            Animate();
+            InvalidateVisual();
+        }
+
+        void Notify(string s)
+        {
+            notice = s;
+            until = clock.ElapsedMilliseconds + 1300;
+            Animate();
+            InvalidateVisual();
+        }
+
+        void Tap(long now)
+        {
+            lastTap = now;
+            Animate();
+            int? estimate = tapTempo.Record(now);
+            if (estimate.HasValue)
+                audio.Pattern.Bpm = Clamp(estimate.Value, 20, 300);
+            InvalidateVisual();
+        }
+
+        readonly TapTempo tapTempo = new TapTempo();
+    }
+}

@@ -1,0 +1,11 @@
+/artifacts/
+/BounceMeter.exe
+/BounceMeter-Win11.zip
+/*.log
+/bin/
+/obj/
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

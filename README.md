@@ -1,0 +1,64 @@
+# BounceMeter
+
+适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
+
+**[下载 BounceMeter 1.0.0](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Win11.zip)** · [查看发布说明](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.0)
+
+| 五拍练习 | 深色模式 |
+| --- | --- |
+| ![五拍，第三拍音量最高](docs/images/multi.png) | ![深色模式下的小球与底板](docs/images/dark.png) |
+
+| 迷你窗口 | 音效与外观 |
+| --- | --- |
+| ![迷你窗口](docs/images/mini.png) | ![设置菜单](docs/images/menu.png) |
+
+## 开始练习
+
+解压下载的 ZIP，双击 `BounceMeter.exe`。声音和图标已经嵌入程序，可单独复制 EXE。程序使用 Windows 11 自带的 .NET Framework 和默认音频输出设备。
+
+1. 上下拖动 **BEATS** 选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用 **TEMPO** 选择速度术语。三个滚轮都支持鼠标滚轮和触控。
+2. 按空格或点击左下角播放键。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
+3. 按住任意一列上下拖动调节该拍音量。拖到 0% 即可静音，拍位仍然保留。双击或双轻触该列，在灰、白、黑三种音色间切换。
+4. 打开左上角文件夹保存预设。程序保留最近九组拍数、速度和逐拍设置。以相同拍数和速度再次保存会更新已有预设。
+
+例如，练习四拍时可以把第一拍调到 100%，第二、四拍调到 45%，第三拍调到 70%。再将第四拍静音，听听下一小节的第一拍能否和自己的节奏对齐。
+
+## 窗口与快捷键
+
+拖动顶栏的六个点移动窗口，迷你模式下拖动 BPM 数字。双箭头切换窗口大小，图钉控制置顶，横线最小化。菜单中可以选择 Woodblocks、Click 或 Sticks 音效组，外观可跟随 Windows 应用模式，也可固定为浅色或深色。
+
+| 快捷键 | 窗口获得焦点时的操作 |
+| --- | --- |
+| 空格 | 开始或停止 |
+| T | 敲击测速 |
+| ↑ / ↓ | 调节 BPM |
+| ← / → | 改变每小节拍数 |
+| B / S | 切换音效组 / 切换所选拍的音色 |
+| M / Esc | 切换迷你窗口 / 收起菜单 |
+
+退出时，程序将设置与预设写入 `%LOCALAPPDATA%\BounceMeter\settings.txt`。迁移至其他电脑时可在程序关闭后复制此文件。若提示音频不可用，视觉节拍仍会继续。请检查默认输出设备，再停止并重新播放。
+
+## 从源码构建
+
+在 Windows 11 上使用 Windows PowerShell 5.1 或 PowerShell 7。在项目根目录执行以下任一命令。脚本直接调用 64 位 .NET Framework 4.x 的 C# 编译器，无需下载 NuGet 包。
+
+```powershell
+.\build.ps1           # 在根目录生成 BounceMeter.exe
+.\build.ps1 -Test     # 编译并运行静音自测
+.\build.ps1 -Package  # 编译、自测并打包，输出 ZIP 的 SHA-256
+```
+
+自测通过 `--test` 运行，跳过用户设置读写，向音频设备提交静音数据。自测另外检查生成的 PCM 波形，覆盖逐拍增益、静音、音色以及 137 BPM 下一分钟的拍点数量与位置。日志和预览图位于 `artifacts/test/`。触控手感和实际音频延迟需要在目标硬件上检查。
+
+| 路径 | 内容 |
+| --- | --- |
+| `src/Program.cs`、`src/Properties/` | WPF 入口、版本信息 |
+| `src/Core/` | 逐拍数据和 TAP 测速 |
+| `src/Audio/` | 采样计时、音色读取、Windows waveOut 播放 |
+| `src/UI/` | 窗口、弹跳绘制、主题、输入、播放与设置 |
+| `tests/` | 内置自测和离屏预览 |
+| `assets/`、`scripts/` | 音频、图标及可选的图标构建脚本 |
+
+## 素材说明
+
+本项目是独立开发的 Windows 实现，界面与交互参考 iOS BounceMeter。图标由提供的原图调整圆角，九段单拍采样取自提供的 iOS 录屏。音频资源为 24 kHz、16 位小端单声道 PCM，按 Woodblocks、Click、Sticks 分组，每组三种音色依次为灰、白、黑。项目未附带原始录屏。

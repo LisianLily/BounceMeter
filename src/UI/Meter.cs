@@ -1,0 +1,71 @@
+using System;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace BounceMeter
+{
+    internal sealed partial class Meter : FrameworkElement
+    {
+        readonly Player audio = new Player();
+        readonly Window win;
+        readonly Stopwatch clock = Stopwatch.StartNew();
+        bool dark, mini, playing;
+        enum Sheet
+        {
+            Closed,
+            Settings,
+            Presets
+        }
+
+        Sheet sheet;
+        enum DragTarget { None = -1, Beats, Bpm, Tempo, Window, Lane, Button }
+        DragTarget drag = DragTarget.None;
+        int HeightNow
+        {
+            get
+            {
+                return mini && sheet != Sheet.Presets ? 206 : 540;
+            }
+        }
+
+        int Bottom
+        {
+            get
+            {
+                return HeightNow - 36;
+            }
+        }
+
+        internal void Resize()
+        {
+            win.Height = HeightNow;
+            if (win.Top + win.Height > SystemParameters.WorkArea.Bottom && win.Top < SystemParameters.WorkArea.Bottom && win.Top >= 0)
+                win.Top = Math.Max(0, SystemParameters.WorkArea.Bottom - win.Height);
+            InvalidateVisual();
+        }
+
+        internal Meter(Window w, bool test)
+        {
+            win = w;
+            audio.SilentTest = test;
+            if (!test)
+                LoadSettings();
+            ApplyAppearance(WindowsDark());
+            w.SourceInitialized += (s, e) =>
+            {
+                var source = HwndSource.FromHwnd(new WindowInteropHelper(w).Handle);
+                source.AddHook(OnSettingsChanged);
+            };
+            BindInput(w);
+            w.Closed += (s, e) =>
+            {
+                CompositionTarget.Rendering -= Frame;
+                audio.Stop();
+                if (!test)
+                    Save();
+            };
+        }
+    }
+}
