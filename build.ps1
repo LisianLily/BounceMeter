@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$Test, [switch]$Package)
+param([switch]$Test, [switch]$Package, [switch]$Installer)
 
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -19,7 +19,7 @@ try {
 
     $exe = Get-Item -LiteralPath '.\BounceMeter.exe'
     Write-Output "Built $($exe.Name) $($exe.VersionInfo.ProductVersion)"
-    if ($Test -or $Package) {
+    if ($Test -or $Package -or $Installer) {
         $output = New-Item -ItemType Directory -Path 'artifacts\test' -Force
         $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $output.FullName -ArgumentList '--test' -WindowStyle Hidden -PassThru -Wait
         Get-Content -LiteralPath (Join-Path $output.FullName 'test.log')
@@ -30,6 +30,9 @@ try {
         $zip = 'BounceMeter-Win11.zip'
         Compress-Archive -LiteralPath $exe.FullName, (Resolve-Path README.md).Path, (Resolve-Path docs).Path -DestinationPath $zip -Force
         Get-FileHash -Algorithm SHA256 -LiteralPath $zip
+    }
+    if ($Installer) {
+        & (Join-Path $PSScriptRoot 'scripts\build-installer.ps1')
     }
 } finally {
     Pop-Location

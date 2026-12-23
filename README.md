@@ -2,7 +2,7 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载 BounceMeter 1.0.0](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Win11.zip)** · [查看发布说明](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.0)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.0/BounceMeter-Win11.zip)** · [1.0.0 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.0)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
@@ -12,9 +12,17 @@
 | --- | --- |
 | ![迷你窗口](docs/images/mini.png) | ![设置菜单](docs/images/menu.png) |
 
-## 开始练习
+## 安装与卸载
 
-解压下载的 ZIP，双击 `BounceMeter.exe`。声音和图标已经嵌入程序，可单独复制 EXE。程序使用 Windows 11 自带的 .NET Framework 和默认音频输出设备。
+两个版本使用同一份程序，共享当前 Windows 用户的设置和预设。程序使用 Windows 11 自带的 .NET Framework 和默认音频输出设备。
+
+- **安装版**。运行 `BounceMeter-Setup.exe`，按向导安装到 `%LOCALAPPDATA%\Programs\BounceMeter`。仅为当前用户安装，无需管理员权限。安装后从开始菜单启动，也可以在安装时勾选桌面快捷方式。
+- **免安装版**。解压 `BounceMeter-Win11.zip`，双击 `BounceMeter.exe`。声音和图标已嵌入程序，可单独复制 EXE。
+- **更新与卸载**。先退出程序，再运行新版安装包覆盖安装。要卸载安装版，在 Windows「设置 → 应用 → 已安装的应用」中找到 BounceMeter 并选择卸载。设置和预设会保留。
+
+安装包未使用代码签名证书。可在 PowerShell 中运行 `Get-FileHash .\BounceMeter-Setup.exe -Algorithm SHA256`，将结果与发布页的校验值核对。
+
+## 开始练习
 
 1. 上下拖动 **BEATS** 选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用 **TEMPO** 选择速度术语。三个滚轮都支持鼠标滚轮和触控。
 2. 按空格或点击左下角播放键。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
@@ -46,7 +54,10 @@
 .\build.ps1           # 在根目录生成 BounceMeter.exe
 .\build.ps1 -Test     # 编译并运行静音自测
 .\build.ps1 -Package  # 编译、自测并打包，输出 ZIP 的 SHA-256
+.\build.ps1 -Installer  # 编译、自测并生成 BounceMeter-Setup.exe
 ```
+
+生成安装版需要 [Inno Setup](https://jrsoftware.org/isinfo.php)（已验证 6.7.3）。将 `ISCC.exe` 加入 PATH，或把环境变量 `ISCC_PATH` 设为其完整路径。运行 `.\build.ps1 -Package -Installer` 可用同一份 EXE 生成两种发布包。已有编译好的程序时，运行 `.\scripts\build-installer.ps1` 可直接打包，版本号自动读取自根目录中的 EXE。
 
 自测通过 `--test` 运行，跳过用户设置读写，向音频设备提交静音数据。自测另外检查生成的 PCM 波形，覆盖逐拍增益、静音、音色以及 137 BPM 下一分钟的拍点数量与位置。日志和预览图位于 `artifacts/test/`。触控手感和实际音频延迟需要在目标硬件上检查。
 
@@ -57,7 +68,8 @@
 | `src/Audio/` | 采样计时、音色读取、Windows waveOut 播放 |
 | `src/UI/` | 窗口、弹跳绘制、主题、输入、播放与设置 |
 | `tests/` | 内置自测和离屏预览 |
-| `assets/`、`scripts/` | 音频、图标及可选的图标构建脚本 |
+| `installer/` | Inno Setup 安装定义和简体中文向导文案 |
+| `assets/`、`scripts/` | 音频、图标及安装包和图标构建脚本 |
 
 ## 素材说明
 

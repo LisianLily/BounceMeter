@@ -3,3 +3,5 @@
 *.pcm binary
 *.ico binary
 *.png binary
+*.iss text eol=crlf
+*.isl text eol=crlf

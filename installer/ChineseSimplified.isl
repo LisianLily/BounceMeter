@@ -1,0 +1,65 @@
+﻿[LangOptions]
+LanguageName=简体中文
+LanguageID=$0804
+LanguageCodePage=0
+DialogFontName=Microsoft YaHei UI
+DialogFontSize=9
+
+[Messages]
+SetupAppTitle=安装程序
+SetupWindowTitle=安装 %1
+UninstallAppTitle=卸载程序
+UninstallAppFullTitle=卸载 %1
+InformationTitle=信息
+ConfirmTitle=确认
+ErrorTitle=错误
+ExitSetupTitle=退出安装
+ExitSetupMessage=安装尚未完成。确定要退出吗？
+ButtonBack=< 上一步(&B)
+ButtonNext=下一步(&N) >
+ButtonInstall=安装(&I)
+ButtonOK=确定
+ButtonCancel=取消
+ButtonYes=是(&Y)
+ButtonNo=否(&N)
+ButtonFinish=完成(&F)
+ClickNext=点击“下一步”继续安装。
+WizardSelectTasks=选择快捷方式
+SelectTasksDesc=将 [name] 添加到开始菜单
+SelectTasksLabel2=安装程序会为当前用户创建开始菜单快捷方式。你还可以选择在桌面添加快捷方式。
+WizardReady=准备安装
+ReadyLabel1=即将为当前用户安装 [name]。
+ReadyLabel2a=点击“安装”继续，或点击“上一步”更改选项。
+ReadyLabel2b=点击“安装”继续。
+ReadyMemoDir=安装位置
+ReadyMemoTasks=附加选项
+WizardPreparing=正在准备安装
+PreparingDesc=正在准备安装 [name]。
+WizardInstalling=正在安装
+InstallingLabel=正在安装 [name]，请稍候。
+FinishedHeadingLabel=[name] 安装完成
+FinishedLabel=你可以从开始菜单打开 [name]。
+FinishedLabelNoIcons=[name] 已安装。
+ClickFinish=点击“完成”退出安装程序。
+StatusCreateDirs=正在创建目录…
+StatusExtractFiles=正在复制程序文件…
+StatusCreateIcons=正在创建快捷方式…
+StatusCreateRegistryEntries=正在写入注册信息…
+StatusSavingUninstall=正在保存卸载信息…
+StatusRunProgram=正在完成安装…
+StatusRollback=正在撤销更改…
+SetupAlreadyRunning=安装程序已在运行。
+ApplicationsFound=请先关闭下列正在使用程序文件的应用，然后继续安装。
+CloseApplications=自动关闭这些应用(&A)
+DontCloseApplications=不关闭这些应用(&D)
+StatusClosingApplications=正在关闭应用…
+ConfirmUninstall=确定卸载 %1 吗？你的节拍设置和预设将会保留。
+UninstallStatusLabel=正在卸载 %1，请稍候。
+StatusUninstalling=正在卸载 %1…
+UninstalledAll=已卸载 %1。
+UninstalledMost=已卸载 %1。部分文件需要手动移除。
+WinVersionTooLowError=此版本需要 Windows 11 或更高版本。
+
+[CustomMessages]
+CreateDesktopIcon=创建桌面快捷方式(&D)
+LaunchProgram=启动 %1(&L)
