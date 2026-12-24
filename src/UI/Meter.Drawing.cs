@@ -54,6 +54,8 @@ namespace BounceMeter
         protected override void OnRender(DrawingContext context)
         {
             dc = context;
+            redrawAt = long.MaxValue;
+            failedAtDraw = audio.Failed;
             Box(0.5, 0.5, 319, HeightNow - 1, 15, bg, edge);
             if (sheet == Sheet.Presets)
                 Box(8, 6, 36, 36, 11, presetTint);
@@ -100,16 +102,21 @@ namespace BounceMeter
             }
 
             bool flash = clock.ElapsedMilliseconds - lastTap < 140;
+            if (flash) redrawAt = Math.Min(redrawAt, lastTap + 140);
             Pill(236, Bottom, flash ? band : plate);
             Text("TAP", 236, Bottom, 17, dark || flash ? active : muted, true);
             if (sheet == Sheet.Settings)
                 DrawSettings();
-            if (clock.ElapsedMilliseconds < until || (playing && audio.Failed && sheet == Sheet.Closed))
+            bool notifying = clock.ElapsedMilliseconds < until;
+            if (notifying) redrawAt = Math.Min(redrawAt, until);
+            if (notifying || (playing && failedAtDraw && sheet == Sheet.Closed))
             {
                 Box(49, 65, 222, 34, 16, ink);
-                Text(clock.ElapsedMilliseconds < until ? notice : "音频不可用 · 仅显示节拍", 160, 82, 13, bg);
+                Text(notifying ? notice : "音频不可用 · 仅显示节拍", 160, 82, 13, bg);
             }
 
+            if (NeedsAnimation)
+                Animate();
             dc = null;
         }
 

@@ -10,6 +10,16 @@ namespace BounceMeter
         static void Main(string[] args)
         {
             bool test = args.Length > 0 && args[0] == "--test";
+            // Open the device in parallel with WPF loading the window and fonts.
+            using (var audio = new Player { SilentTest = test })
+            {
+                audio.Prepare();
+                Run(audio, test);
+            }
+        }
+
+        static void Run(Player audio, bool test)
+        {
             var app = new Application();
             var w = new Window
             {
@@ -22,7 +32,7 @@ namespace BounceMeter
                 Topmost = true,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
-            var meter = new Meter(w, test);
+            var meter = new Meter(w, audio, test);
             w.Content = meter.Host;
             meter.Resize();
             if (test)
@@ -36,7 +46,6 @@ namespace BounceMeter
                     System.IO.File.WriteAllText("test.log", error.ToString());
                     Environment.ExitCode = 1;
                 }
-
                 return;
             }
 

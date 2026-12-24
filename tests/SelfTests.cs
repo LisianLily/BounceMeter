@@ -140,7 +140,48 @@ namespace BounceMeter
             CheckTempoScale();
             CheckAudio();
             CheckDarkPalette();
-            File.WriteAllText("test.log", "Preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+            CheckPlaybackMotion(false);
+            CheckPlaybackMotion(true);
+            File.WriteAllText("test.log", "Play on press, quick restart, normal/mini motion and fade, preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+        }
+
+        void CheckPlaybackMotion(bool compact)
+        {
+            mini = compact;
+            Resize();
+            audio.Pattern.Beats = 2;
+            audio.Pattern.Volumes[1] = 100;
+            var play = new Point(84, Bottom);
+            for (int i = 0; i < 3; i++)
+            {
+                Begin(play);
+                if (!playing) throw new Exception("Play must start on press");
+                End(play);
+                if (!playing) throw new Exception("Release toggled playback again");
+                if (i == 2) break;
+                Begin(play);
+                End(play);
+                if (playing) throw new Exception("Quick stop");
+            }
+
+            Snapshot(mini ? "play-mini" : "play");
+            if (ball.Opacity != 1) throw new Exception("First frame faded");
+            Begin(play);
+            End(play);
+            if (playing) throw new Exception("Stop");
+
+            // Move to the apex without rebuilding the scene. The retained drawing
+            // must show the orange ball halfway between two equal-width lanes.
+            stoppedAt = 0.5;
+            UpdateMotion(switched);
+            var frame = new RenderTargetBitmap(320, HeightNow, 96, 96, PixelFormats.Pbgra32);
+            frame.Render(Host);
+            var pixel = new byte[4];
+            frame.CopyPixels(new Int32Rect(160, mini ? 59 : 65, 1, 1), pixel, 4, 0);
+            if (pixel[0] != 38 || pixel[1] != 150 || pixel[2] != 255 || padOffsets[0].Y <= 0)
+                throw new Exception("Retained ball or pad did not move");
+            UpdateMotion(switched + 180);
+            if (ball.Opacity != 0 || padOffsets[0].Y != 0) throw new Exception("Stop fade");
         }
 
         void CheckDarkPalette()
@@ -290,7 +331,7 @@ namespace BounceMeter
 
         static void CheckAudio()
         {
-            var audio = new Player();
+            var settings = new BeatPattern();
             var probe = new Rhythm();
             int[] levels =
             {
@@ -326,11 +367,11 @@ namespace BounceMeter
                 int voice = (i / 16) % (banks.Length * 3);
                 for (int k = 0; k < 4; k++)
                 {
-                    audio.Pattern.Tones[k] = voice % 3;
-                    audio.Pattern.Volumes[k] = 65;
+                    settings.Tones[k] = voice % 3;
+                    settings.Volumes[k] = 65;
                 }
 
-                r.Fill(samples, 137, 4, audio.Pattern.Volumes, audio.Pattern.Tones, voice / 3);
+                r.Fill(samples, 137, 4, settings.Volumes, settings.Tones, voice / 3);
                 for (int j = 0; j < 480; j++)
                 {
                     int frame = i * 480 + j;

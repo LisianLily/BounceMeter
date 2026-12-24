@@ -78,32 +78,56 @@ namespace BounceMeter
             audio.Pattern.Tones[selected] = (audio.Pattern.Tones[selected] + 1) % 3;
             rotated = clock.ElapsedMilliseconds;
             revealEnd = rotated + 850;
+            InvalidateVisual();
             Animate();
+        }
+
+        // WPF retains these transforms. During steady playback only the ball and
+        // the depressed pad move, leaving the text, wheels and shadows intact.
+        readonly TranslateTransform ballOffset = new TranslateTransform();
+        readonly TranslateTransform[] padOffsets = new TranslateTransform[BeatPattern.Capacity];
+        int dipped = -1;
+
+        double BallRadius { get { return Math.Min(mini ? 9 : 15, (Pitch - Gap) / 2); } }
+
+        void UpdateMotion(long now)
+        {
+            double visible = playing ? 1 : Math.Max(0, 1 - (now - switched) / 170.0);
+            if (ball.Opacity != visible) ball.Opacity = visible;
+            int n = audio.Pattern.Beats;
+            double p = playing ? audio.Position : stoppedAt, f = p - Math.Floor(p);
+            int current = (int)p % n, next = (current + 1) % n;
+            if (dipped >= 0 && dipped != current)
+                padOffsets[dipped].Y = 0;
+            dipped = current;
+            // Travel to the next lane, including the return from the last lane.
+            double bounce = 4 * f * (1 - f);
+            padOffsets[current].Y = (mini ? 3 : 7) * bounce * visible;
+            double radius = BallRadius;
+            double bottom = Floor - (mini ? 10 : 16);
+            double peak = bottom - 2 * radius - 50;
+            ballOffset.X = Center(current) + (Center(next) - Center(current)) * f;
+            ballOffset.Y = bottom - radius - bounce * peak * (0.10 + 0.90 * audio.Pattern.Volumes[next] / 100.0);
         }
 
         void Stage()
         {
             long now = clock.ElapsedMilliseconds;
+            UpdateMotion(now);
             int n = audio.Pattern.Beats;
-            double p = playing ? audio.Position : stoppedAt, f = p - Math.Floor(p);
-            int current = (int)p % n, next = (current + 1) % n;
-            // Travel to the next lane, including the return from the last lane.
-            double bounce = 4 * f * (1 - f);
-            double fade = Math.Min(1, (now - switched) / 170.0);
-            double visible = playing ? fade : 1 - fade;
             double width = Pitch - Gap, height = mini ? 10 : 16;
             double bottom = Floor - height;
-            double dip = (mini ? 3 : 7) * bounce * visible;
             var tones = TonePalette;
             var stroke = dark ? active : ColorOf("26000000");
             var shadow = ColorOf("0B000000");
             double reveal = drag == DragTarget.Lane ? 1 : Math.Max(0, Math.Min(1, (revealEnd - now) / 220.0));
+            if (now < revealEnd)
+                redrawAt = now - rotated < 190 || now >= revealEnd - 220 ? now : revealEnd - 220;
             for (int i = 0; i < n; i++)
             {
                 double x = Center(i), left = x - width / 2;
                 double top = bottom - (bottom - 48) * audio.Pattern.Volumes[i] / 100.0;
-                double y = bottom + (i == current ? dip : 0);
-                Box(left, top, width, y - top + height / 2, 1, plate);
+                Box(left, top, width, bottom - top + height / 2, 1, plate);
                 double turn = audio.Pattern.Tones[i];
                 if (i == selected)
                 {
@@ -111,7 +135,7 @@ namespace BounceMeter
                     if (reveal > 0)
                     {
                         dc.PushOpacity(reveal);
-                        Box(left, top, width, y - top + height / 2, 1, ColorOf(dark ? "22000000" : "10000000"));
+                        Box(left, top, width, bottom - top + height / 2, 1, ColorOf(dark ? "22000000" : "10000000"));
                         double scale = Math.Min(1, width / 34);
                         for (int k = 0; k < 3; k++)
                         {
@@ -129,19 +153,17 @@ namespace BounceMeter
                 double t = turn - Math.Floor(turn);
                 Color from = tones[a], to = tones[(a + 1) % 3];
                 Color fill = Color.FromRgb(Blend(from.R, to.R, t), Blend(from.G, to.G, t), Blend(from.B, to.B, t));
+                dc.PushTransform(padOffsets[i]);
                 for (int j = 3; j > 0; j--)
-                    Box(left - j / 2.0, y + j, width + j, height + j, height / 2, shadow);
-                Box(left, y, width, height, height / 2, new SolidColorBrush(fill), stroke);
+                    Box(left - j / 2.0, bottom + j, width + j, height + j, height / 2, shadow);
+                Box(left, bottom, width, height, height / 2, new SolidColorBrush(fill), stroke);
+                dc.Pop();
             }
 
-            if (visible > 0)
+            if (ball.Opacity > 0)
             {
-                double radius = Math.Min(mini ? 9 : 15, width / 2);
-                double peak = bottom - 2 * radius - 50;
-                double x = Center(current) + (Center(next) - Center(current)) * f;
-                double y = bottom - radius - bounce * peak * (0.10 + 0.90 * audio.Pattern.Volumes[next] / 100.0);
-                dc.PushOpacity(visible);
-                dc.DrawEllipse(ball, null, new Point(x, y), radius, radius);
+                dc.PushTransform(ballOffset);
+                dc.DrawEllipse(ball, null, new Point(), BallRadius, BallRadius);
                 dc.Pop();
             }
 

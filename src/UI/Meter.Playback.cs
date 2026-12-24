@@ -32,6 +32,13 @@ namespace BounceMeter
 
         double stoppedAt;
         bool animating;
+        long redrawAt = long.MaxValue;
+        bool failedAtDraw;
+        bool NeedsAnimation
+        {
+            get { return playing || ball.Opacity > 0 || redrawAt != long.MaxValue; }
+        }
+
         void Animate()
         {
             if (animating)
@@ -42,11 +49,17 @@ namespace BounceMeter
 
         void Frame(object sender, EventArgs args)
         {
+            FlushWindowMove();
             long now = clock.ElapsedMilliseconds;
-            // The preset list is static even while playback continues.
-            if (sheet != Sheet.Presets)
-                InvalidateVisual();
-            if (!playing && now >= until && now >= revealEnd && now - lastTap >= 150 && now - switched >= 180)
+            bool visible = sheet != Sheet.Presets && win.WindowState != System.Windows.WindowState.Minimized;
+            if (visible)
+            {
+                if (now >= redrawAt || failedAtDraw != audio.Failed)
+                    InvalidateVisual();
+                if (playing || ball.Opacity > 0)
+                    UpdateMotion(now);
+            }
+            if (drag != DragTarget.Window && (!visible || !NeedsAnimation))
             {
                 CompositionTarget.Rendering -= Frame;
                 animating = false;
@@ -85,7 +98,6 @@ namespace BounceMeter
             int? estimate = tapTempo.Record(now);
             if (estimate.HasValue)
                 audio.Pattern.Bpm = Clamp(estimate.Value, TempoScale.MinBpm, TempoScale.MaxBpm);
-            InvalidateVisual();
             InvalidateVisual();
         }
 

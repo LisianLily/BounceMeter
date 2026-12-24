@@ -5,18 +5,34 @@ using System.Threading;
 
 namespace BounceMeter
 {
-    internal sealed partial class Player
+    internal sealed partial class Player : IDisposable
     {
         public readonly BeatPattern Pattern = new BeatPattern();
-
         public volatile bool Failed;
         public bool SilentTest;
-        volatile bool stop;
+
+        const int blockSamples = Rhythm.SampleRate / 100;
+        const int blockBytes = blockSamples * sizeof(short);
+        const int queueDepth = 5;
+        const uint waveMapper = uint.MaxValue, callbackEvent = 0x50000;
+        const int inQueue = 0x10;
+        static readonly long blockTicks = Stopwatch.Frequency / 100;
+        static readonly int len = Marshal.SizeOf(typeof(Header));
+        static readonly int flags = Marshal.OffsetOf(typeof(Header), "flags").ToInt32();
+
+        // Only the audio thread calls waveOut. A new ID distinguishes even a Stop/Start
+        // pair that arrives while the driver is returning the previous buffers.
+        const int Closing = -1;
+        volatile int request;
+        int nextId;
+        int deviceSession;
         Thread thread;
+        AutoResetEvent wake;
         readonly object gate = new object();
         long stamp;
         double position;
         int speed;
+
         public double Position
         {
             get
@@ -26,25 +42,56 @@ namespace BounceMeter
             }
         }
 
-        public void Start()
+        // Called from the UI thread during initialization. No samples are submitted yet.
+        public void Prepare()
         {
-            stop = Failed = false;
-            lock (gate)
-                stamp = 0;
+            if (request == Closing)
+                throw new ObjectDisposedException("Player");
+            if (thread != null)
+                return;
+            wake = new AutoResetEvent(false);
             thread = new Thread(Run)
             {
                 IsBackground = true,
-                Priority = ThreadPriority.AboveNormal
+                Priority = ThreadPriority.AboveNormal,
+                Name = "BounceMeter audio"
             };
             thread.Start();
         }
 
+        public void Start()
+        {
+            Prepare();
+            lock (gate)
+            {
+                Failed = false;
+                position = 0;
+                speed = Pattern.Bpm;
+                stamp = Stopwatch.GetTimestamp();
+                request = ++nextId;
+            }
+            wake.Set();
+        }
+
         public void Stop()
         {
-            stop = true;
+            if (request <= 0)
+                return;
+            request = 0;
+            wake.Set();
+        }
+
+        public void Dispose()
+        {
+            if (request == Closing)
+                return;
+            request = Closing;
             if (thread != null)
+            {
+                wake.Set();
                 thread.Join();
-            thread = null;
+                wake.Dispose();
+            }
         }
 
         static void Check(int code)
@@ -55,11 +102,46 @@ namespace BounceMeter
 
         void Run()
         {
+            var samples = new short[blockSamples];
+            // Load the embedded clips and compile the mixer off the first-press path.
+            new Rhythm().Fill(samples, Pattern.Bpm, Pattern.Beats, Pattern.Volumes, Pattern.Tones, Pattern.Bank);
+            while (request != Closing)
+            {
+                // A device opened for an earlier request might now be stale.
+                // Until our first successful write, permit one fresh open for
+                // the current request. A failure on that open uses visual time.
+                deviceSession = request;
+                try
+                {
+                    RunDevice(samples);
+                }
+                catch (InvalidOperationException)
+                {
+                    // If pre-opening failed, retry on Play. On a playback failure,
+                    // keep the visual beat running until the next Start request.
+                    while (deviceSession > 0 && request == deviceSession)
+                    {
+                        lock (gate)
+                        {
+                            if (request != deviceSession)
+                                break;
+                            Failed = true;
+                            long now = Stopwatch.GetTimestamp();
+                            position += (now - stamp) / (double)Stopwatch.Frequency * speed / 60;
+                            stamp = now;
+                            speed = Pattern.Bpm;
+                        }
+                        wake.WaitOne(30);
+                    }
+                    while (request == 0)
+                        wake.WaitOne();
+                }
+            }
+        }
+
+        void RunDevice(short[] samples)
+        {
             IntPtr h = IntPtr.Zero;
-            const int blockSamples = Rhythm.SampleRate / 100;
-            const int blockBytes = blockSamples * sizeof(short);
-            const int queueDepth = 5;
-            const int queuedSamples = blockSamples * queueDepth;
             var fmt = new Format
             {
                 tag = 1,
@@ -69,92 +151,108 @@ namespace BounceMeter
                 block = 2,
                 bits = 16
             };
-            int len = Marshal.SizeOf(typeof(Header)), prepared = 0;
-            int flags = Marshal.OffsetOf(typeof(Header), "flags").ToInt32();
+            int prepared = 0;
             var buffers = new IntPtr[queueDepth];
-            var samples = new short[blockSamples];
-            var rhythm = new Rhythm();
-            using (var ready = new System.Threading.AutoResetEvent(false))
+            try
             {
-                try
+                // Let Windows route the default stream when the output changes.
+                Check(waveOutOpen(out h, waveMapper, ref fmt, wake.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, callbackEvent));
+                for (int i = 0; i < buffers.Length; i++)
                 {
-                    Check(waveOutOpen(out h, uint.MaxValue, ref fmt, ready.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, 0x50000));
-                    for (int i = 0; i < buffers.Length; i++)
-                    {
-                        IntPtr p = buffers[i] = Marshal.AllocHGlobal(len + blockBytes);
-                        Marshal.StructureToPtr(new Header { data = IntPtr.Add(p, len), size = blockBytes }, p, false);
-                        Check(waveOutPrepareHeader(h, p, len));
-                        prepared++;
-                    }
-
-                    int index = 0;
-                    while (!stop)
-                    {
-                        IntPtr p = buffers[index];
-                        if ((Marshal.ReadInt32(p, flags) & 16) != 0)
-                        {
-                            ready.WaitOne(15);
-                            continue;
-                        }
-
-                        int rate = Pattern.Bpm;
-                        rhythm.Fill(samples, rate, Pattern.Beats, Pattern.Volumes, Pattern.Tones, Pattern.Bank);
-                        if (SilentTest)
-                            Array.Clear(samples, 0, samples.Length);
-                        Marshal.Copy(samples, 0, IntPtr.Add(p, len), samples.Length);
-                        Check(waveOutWrite(h, p, len));
-                        index = (index + 1) % buffers.Length;
-                        if (rhythm.frames >= queuedSamples)
-                        {
-                            lock (gate)
-                            {
-                                // Subtract the five queued 10 ms blocks from the renderer cursor.
-                                position = rhythm.beat + rhythm.phase - (queuedSamples / (double)Rhythm.SampleRate) * rate / 60;
-                                if (position < 0 && rhythm.frames > queuedSamples)
-                                    position += Pattern.Beats;
-                                speed = rate;
-                                stamp = Stopwatch.GetTimestamp();
-                            }
-                        }
-                    }
+                    IntPtr p = buffers[i] = Marshal.AllocHGlobal(len + blockBytes);
+                    Marshal.StructureToPtr(new Header { data = IntPtr.Add(p, len), size = blockBytes }, p, false);
+                    Check(waveOutPrepareHeader(h, p, len));
+                    prepared++;
                 }
-                catch (InvalidOperationException)
+
+                // The device event also wakes us for commands. Stopped playback
+                // needs no polling, timer or stream of silent buffers.
+                int session;
+                while ((session = request) != Closing)
                 {
-                    Failed = true;
-                }
-                finally
-                {
-                    if (h != IntPtr.Zero)
-                        waveOutReset(h);
-                    for (int i = 0; i < buffers.Length; i++)
+                    if (session == 0)
                     {
-                        if (i < prepared)
-                            waveOutUnprepareHeader(h, buffers[i], len);
-                        if (buffers[i] != IntPtr.Zero)
-                            Marshal.FreeHGlobal(buffers[i]);
+                        wake.WaitOne();
+                        continue;
                     }
 
-                    if (h != IntPtr.Zero)
-                        waveOutClose(h);
+                    Play(h, buffers, samples, session);
+                    Check(waveOutReset(h));
                 }
             }
-
-            if (Failed)
+            finally
             {
-                long last = Stopwatch.GetTimestamp();
-                double pos = 0;
-                while (!stop)
+                if (h != IntPtr.Zero)
+                    waveOutReset(h);
+                for (int i = 0; i < buffers.Length; i++)
                 {
-                    long now = Stopwatch.GetTimestamp();
-                    lock (gate)
-                    {
-                        speed = Pattern.Bpm;
-                        pos += (now - last) / (double)Stopwatch.Frequency * speed / 60;
-                        stamp = last = now;
-                        position = pos;
-                    }
+                    if (i < prepared)
+                        waveOutUnprepareHeader(h, buffers[i], len);
+                    if (buffers[i] != IntPtr.Zero)
+                        Marshal.FreeHGlobal(buffers[i]);
+                }
+                if (h != IntPtr.Zero)
+                    waveOutClose(h);
+            }
+        }
 
-                    Thread.Sleep(15);
+        void Play(IntPtr h, IntPtr[] buffers, short[] samples, int session)
+        {
+            var rhythm = new Rhythm();
+            var starts = new double[queueDepth];
+            var rates = new int[queueDepth];
+            int index = 0;
+            long due = 0;
+            while (request == session)
+            {
+                IntPtr p = buffers[index];
+                if ((Marshal.ReadInt32(p, flags) & inQueue) != 0)
+                {
+                    // Allow a routing change or system resume to complete. Commands
+                    // and buffer completions both interrupt this wait immediately.
+                    if (!wake.WaitOne(1500) && (Marshal.ReadInt32(p, flags) & inQueue) != 0)
+                        throw new InvalidOperationException();
+                    continue;
+                }
+
+                starts[index] = rhythm.beat + rhythm.phase;
+                rates[index] = Pattern.Bpm;
+                rhythm.Fill(samples, rates[index], Pattern.Beats, Pattern.Volumes, Pattern.Tones, Pattern.Bank);
+                if (SilentTest)
+                    Array.Clear(samples, 0, samples.Length);
+                Marshal.Copy(samples, 0, IntPtr.Add(p, len), samples.Length);
+                if (request != session)
+                    break;
+                Check(waveOutWrite(h, p, len));
+                index = (index + 1) % queueDepth;
+
+                // The first write starts playback. Subsequent writes replace a
+                // completed block, so the next slot now holds the audible beat.
+                int front = 0;
+                long now = Stopwatch.GetTimestamp();
+                if (rhythm.frames == blockSamples)
+                {
+                    deviceSession = session;
+                    due = now;
+                }
+                else if (rhythm.frames <= queueDepth * blockSamples)
+                    continue;
+                else
+                {
+                    front = index;
+                    due += blockTicks;
+                    // Advance on the sample timeline, gently correcting for clock
+                    // drift instead of copying each callback's scheduling jitter.
+                    long error = now - due;
+                    due += Math.Abs(error) >= queueDepth * blockTicks ? error : error / 16;
+                }
+                lock (gate)
+                {
+                    if (request != session)
+                        break;
+                    position = starts[front];
+                    speed = rates[front];
+                    stamp = due;
                 }
             }
         }

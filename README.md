@@ -2,7 +2,7 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.2/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.2/BounceMeter-Win11.zip)** · [1.0.2 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.2)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.3/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.3/BounceMeter-Win11.zip)** · [1.0.3 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.3)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
@@ -25,7 +25,7 @@
 ## 开始练习
 
 1. 上下拖动 **BEATS** 选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用 **TEMPO** 选择速度术语。三个滚轮都支持鼠标滚轮和触控。
-2. 按空格或点击左下角播放键。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
+2. 按空格或按下左下角播放键即可开始，再按一次停止。鼠标和触屏均在按下时响应。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
 3. 按住任意一列上下拖动调节该拍音量。拖到 0% 即可静音，拍位仍然保留。双击或双轻触该列切换音色。浅色模式下三种底板为灰、白、黑，深色模式下依次为棕色、深灰橙边和亮橙色。
 4. 打开左上角文件夹，点击「保存」。输入名称，例如“副歌练习”，或保留默认名称“4 拍 120 BPM”。名称留空时自动使用默认名称。若拍数和速度与已有预设相同，点击「更新」可修改原预设。程序保留最近九组预设。
 
@@ -70,7 +70,9 @@ TEMPO 滚轮用意大利语速度术语快速选速。下表是参考 iOS 录屏
 | B / S | 切换音效组 / 切换所选拍的音色 |
 | M / Esc | 切换迷你窗口 / 收起菜单 |
 
-退出时，程序将设置与预设写入 `%LOCALAPPDATA%\BounceMeter\settings.txt`。迁移至其他电脑时可在程序关闭后复制此文件。若提示音频不可用，视觉节拍仍会继续。请检查默认输出设备，再停止并重新播放。
+打开程序时，节拍器会在后台准备音频设备，停止时保留设备连接以便快速再次播放。刚打开窗口就按下播放键时，首声可能仍需等待设备就绪。若提示音频不可用，视觉节拍仍会继续。请检查默认输出设备，再停止并重新播放。
+
+退出时，程序将设置与预设写入 `%LOCALAPPDATA%\BounceMeter\settings.txt`。迁移至其他电脑时可在程序关闭后复制此文件。
 
 ## 从源码构建
 

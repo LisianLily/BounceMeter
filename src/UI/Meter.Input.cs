@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 
@@ -8,6 +9,40 @@ namespace BounceMeter
     {
         Point down;
         double offset;
+        IntPtr windowHandle;
+        Point? pendingOrigin;
+
+        [DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+        void QueueWindowMove(Point p)
+        {
+            // Resolve coordinates before the window moves. Keep the most recent
+            // screen-pixel target for both touch and mouse, even at high DPI.
+            Point target = PointToScreen(new Point(p.X - down.X, p.Y - down.Y));
+            target = new Point(Math.Round(target.X), Math.Round(target.Y));
+            if (target == PointToScreen(new Point()))
+            {
+                pendingOrigin = null;
+                return;
+            }
+            pendingOrigin = target;
+            Animate();
+        }
+
+        void FlushWindowMove()
+        {
+            if (!pendingOrigin.HasValue) return;
+            Point target = pendingOrigin.Value;
+            pendingOrigin = null;
+            if (drag != DragTarget.Window || windowHandle == IntPtr.Zero) return;
+            // A pure translation needs no WM_WINDOWPOSCHANGING negotiation.
+            // This avoids stalling WPF's render thread on every pointer update.
+            const uint noSize = 0x1, noZOrder = 0x4, noActivate = 0x10, noSendChanging = 0x400;
+            SetWindowPos(windowHandle, IntPtr.Zero, (int)target.X, (int)target.Y,
+                0, 0, noSize | noZOrder | noActivate | noSendChanging);
+        }
+
         void SelectRow(Point p)
         {
             int row = Math.Max(0, (int)((p.Y - 49) / 48));
@@ -75,8 +110,11 @@ namespace BounceMeter
             else
                 lastHit = -1;
             if (sheet == Sheet.Presets) InvalidateVisual();
-            if (sheet == Sheet.Closed && p.Y > Bottom - 30 && p.X >= 160)
-                Tap(clock.ElapsedMilliseconds);
+            if (sheet == Sheet.Closed && drag == DragTarget.Button && p.Y > Bottom - 30)
+            {
+                if (p.X < 160) Toggle();
+                else Tap(clock.ElapsedMilliseconds);
+            }
         }
 
         void Move(Point p)
@@ -100,10 +138,7 @@ namespace BounceMeter
             }
 
             if (drag == DragTarget.Window)
-            {
-                win.Left += p.X - down.X;
-                win.Top += p.Y - down.Y;
-            }
+                QueueWindowMove(p);
             else if (drag < DragTarget.Window)
             {
                 offset = p.Y - down.Y;
@@ -122,8 +157,21 @@ namespace BounceMeter
         void End(Point p)
         {
             DragTarget d = drag;
+            if (d == DragTarget.Window)
+            {
+                if (moved)
+                {
+                    QueueWindowMove(p);
+                    FlushWindowMove();
+                }
+                drag = DragTarget.None;
+                return;
+            }
             drag = DragTarget.None;
             offset = 0;
+            // Play and TAP have already handled the press.
+            if (d == DragTarget.Button && sheet == Sheet.Closed && down.Y > Bottom - 30)
+                return;
             InvalidateVisual();
             if (d == DragTarget.Lane)
             {
@@ -186,8 +234,6 @@ namespace BounceMeter
                 SelectRow(p);
             else if (d < DragTarget.Window && p.Y >= 339 && p.Y <= 453)
                 Step((int)d, Clamp((int)Math.Round((p.Y - 396) / 22), -2, 2));
-            else if (p.Y > Bottom - 30 && p.X < 160)
-                Toggle();
         }
 
         void KeyPress(object sender, KeyEventArgs e)
@@ -242,9 +288,19 @@ namespace BounceMeter
             e.Handled = true;
         }
 
+        void CancelDrag()
+        {
+            if (drag == DragTarget.None) return;
+            pendingOrigin = null;
+            drag = DragTarget.None;
+            InvalidateVisual();
+        }
+
         int touch = -1;
         void BindInput(Window w)
         {
+            Stylus.SetIsPressAndHoldEnabled(this, false);
+            Stylus.SetIsFlicksEnabled(this, false);
             MouseLeftButtonDown += (s, e) =>
             {
                 if (touch < 0)
@@ -266,11 +322,7 @@ namespace BounceMeter
                     ReleaseMouseCapture();
                 }
             };
-            LostMouseCapture += (s, e) =>
-            {
-                drag = DragTarget.None;
-                InvalidateVisual();
-            };
+            LostMouseCapture += (s, e) => CancelDrag();
             TouchDown += (s, e) =>
             {
                 e.Handled = true;
@@ -301,8 +353,7 @@ namespace BounceMeter
                 if (e.TouchDevice.Id == touch)
                 {
                     touch = -1;
-                    drag = DragTarget.None;
-                    InvalidateVisual();
+                    CancelDrag();
                 }
             };
             MouseWheel += (s, e) =>

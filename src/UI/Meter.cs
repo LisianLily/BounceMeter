@@ -8,7 +8,7 @@ namespace BounceMeter
 {
     internal sealed partial class Meter : FrameworkElement
     {
-        readonly Player audio = new Player();
+        readonly Player audio;
         readonly Window win;
         internal readonly System.Windows.Controls.Grid Host = new System.Windows.Controls.Grid();
         readonly Stopwatch clock = Stopwatch.StartNew();
@@ -47,20 +47,31 @@ namespace BounceMeter
             InvalidateVisual();
         }
 
-        internal Meter(Window w, bool test)
+        internal Meter(Window w, Player player, bool test)
         {
             win = w;
+            audio = player;
             Host.Children.Add(this);
-            audio.SilentTest = test;
+            for (int i = 0; i < padOffsets.Length; i++)
+                padOffsets[i] = new TranslateTransform();
             if (!test)
                 LoadSettings(settingsFile);
             ApplyAppearance(WindowsDark());
             w.SourceInitialized += (s, e) =>
             {
-                var source = HwndSource.FromHwnd(new WindowInteropHelper(w).Handle);
+                windowHandle = new WindowInteropHelper(w).Handle;
+                var source = HwndSource.FromHwnd(windowHandle);
                 source.AddHook(OnSettingsChanged);
             };
             BindInput(w);
+            w.StateChanged += (s, e) =>
+            {
+                if (w.WindowState != WindowState.Minimized)
+                {
+                    InvalidateVisual();
+                    Animate();
+                }
+            };
             w.Closed += (s, e) =>
             {
                 CompositionTarget.Rendering -= Frame;

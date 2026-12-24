@@ -77,7 +77,8 @@ namespace BounceMeter
             band = ColorOf(dark ? "1F1F21" : "E7E7EA");
             edge = ColorOf(dark ? "333333" : "E4E4E7");
             active = ColorOf(dark ? "FF9626" : "007D70");
-            ball = dark ? active : ColorOf("434343");
+            // The ball fades independently of the other accent-colored controls.
+            ball = (dark ? active : ColorOf("434343")).Clone();
             presetTint = ColorOf(dark ? "302215" : "E4F6F2");
             presetBar = ColorOf(dark ? "B47735" : "64757E");
             presetDanger = ColorOf(dark ? "FF918B" : "C23836");
