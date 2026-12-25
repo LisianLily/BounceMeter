@@ -27,6 +27,7 @@ namespace BounceMeter
                 if (next != current || delta == 0)
                     audio.Pattern.Bpm = TempoScale.At(next).Bpm;
             }
+            UpdateTrayTempo();
             InvalidateVisual();
         }
 
@@ -41,10 +42,16 @@ namespace BounceMeter
 
         void Animate()
         {
-            if (animating)
+            if (animating || !win.IsVisible)
                 return;
             animating = true;
             CompositionTarget.Rendering += Frame;
+        }
+
+        void StopAnimation()
+        {
+            CompositionTarget.Rendering -= Frame;
+            animating = false;
         }
 
         void Frame(object sender, EventArgs args)
@@ -60,10 +67,7 @@ namespace BounceMeter
                     UpdateMotion(now);
             }
             if (drag != DragTarget.Window && (!visible || !NeedsAnimation))
-            {
-                CompositionTarget.Rendering -= Frame;
-                animating = false;
-            }
+                StopAnimation();
         }
 
         void Toggle()
@@ -98,6 +102,7 @@ namespace BounceMeter
             int? estimate = tapTempo.Record(now);
             if (estimate.HasValue)
                 audio.Pattern.Bpm = Clamp(estimate.Value, TempoScale.MinBpm, TempoScale.MaxBpm);
+            UpdateTrayTempo();
             InvalidateVisual();
         }
 

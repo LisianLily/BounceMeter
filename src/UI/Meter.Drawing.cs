@@ -149,10 +149,14 @@ namespace BounceMeter
 
         void DrawSettings()
         {
-            Box(8, 46, 304, 153, 13, bg, edge);
+            Box(8, 46, 304, 201, 13, bg, edge);
             DrawChoices(73, ui.Sounds, audio.Pattern.Bank, 13);
             DrawChoices(121, ui.Themes, (int)appearance, 14);
             DrawChoices(169, ui.Languages, (int)languageMode, 14);
+            Box(17, 197, 286, 40, 10, plate);
+            Text(ui.CloseToTray, 30, 217, 14, ink, true, left: true);
+            Box(247, 205, 44, 24, 12, closeToTray ? active : ColorOf(dark ? "535357" : "C5C5CB"));
+            dc.DrawEllipse(Brushes.White, null, new Point(closeToTray ? 279 : 259, 217), 9, 9);
         }
 
         void DrawChoices(double y, string[] items, int picked, double size)

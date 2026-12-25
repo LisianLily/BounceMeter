@@ -15,11 +15,17 @@ namespace BounceMeter
         }
 
         Appearance appearance;
-        static bool WindowsDark()
+        static bool WindowsDark(bool system = false)
         {
+            const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
             try
             {
-                return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) as int? == 0;
+                if (system)
+                {
+                    var light = Registry.GetValue(key, "SystemUsesLightTheme", null) as int?;
+                    if (light.HasValue) return light.Value == 0;
+                }
+                return Registry.GetValue(key, "AppsUseLightTheme", 1) as int? == 0;
             }
             catch (System.Security.SecurityException)
             {
@@ -46,11 +52,16 @@ namespace BounceMeter
             // WM_SETTINGCHANGE and WM_THEMECHANGED are broadcast to top-level windows.
             if (msg == 0x001A)
                 FollowWindowsLanguage();
-            if (appearance == Appearance.System && (msg == 0x001A || msg == 0x031A))
+            if (msg == 0x001A || msg == 0x031A)
             {
-                bool next = WindowsDark();
-                if (dark != next)
-                    ApplyAppearance(next);
+                if (tray != null && tray.ContextMenuStrip.Visible)
+                    TrayMenuRenderer.Apply(tray.ContextMenuStrip, WindowsDark(system: true));
+                if (appearance == Appearance.System)
+                {
+                    bool next = WindowsDark();
+                    if (dark != next)
+                        ApplyAppearance(next);
+                }
             }
 
             return IntPtr.Zero;

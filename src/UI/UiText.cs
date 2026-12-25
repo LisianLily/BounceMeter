@@ -16,6 +16,7 @@ namespace BounceMeter
         public readonly string Beats, Tempo, Tap, Pinned, Unpinned, NoAudio, ReadError;
         public readonly string Presets, Done, Save, Update, Saved, Updated, Edit, Cancel, Delete, ConfirmDelete;
         public readonly string EmptyTitle, EmptyHint, SaveTitle, UpdateTitle, RenameTitle, NameLabel;
+        public readonly string CloseToTray, ShowWindow, Start, Stop, Exit, TrayUnavailable;
 
         UiText(bool zh)
         {
@@ -46,6 +47,12 @@ namespace BounceMeter
             UpdateTitle = zh ? "更新节拍" : "Update preset";
             RenameTitle = zh ? "重命名预设" : "Rename preset";
             NameLabel = zh ? "预设名称" : "Preset name";
+            CloseToTray = zh ? "关闭时保留到托盘" : "Keep in tray on close";
+            ShowWindow = zh ? "打开 BounceMeter" : "Open BounceMeter";
+            Start = zh ? "开始播放" : "Play";
+            Stop = zh ? "停止播放" : "Stop";
+            Exit = zh ? "退出" : "Exit";
+            TrayUnavailable = zh ? "托盘不可用，已保留窗口" : "System tray unavailable";
         }
 
         public string BeatCount(string beats)

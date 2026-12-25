@@ -145,6 +145,7 @@ namespace BounceMeter
                 throw new Exception("theme notification");
             SetLanguage(LanguageMode.System, 0x0804);
             Snapshot("menu");
+            CheckTrayOption();
             SetLanguage(LanguageMode.Chinese);
             SelectRow(new Point(90, 73));
             if (audio.Pattern.Bank != 0)
@@ -169,7 +170,57 @@ namespace BounceMeter
             CheckPlaybackMotion(false);
             CheckPlaybackMotion(true);
             CheckLanguages();
-            File.WriteAllText("test.log", "System/Chinese/English UI, language persistence, localized presets, play on press, quick restart, normal/mini motion and fade, preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+            CheckTrayMenu();
+            File.WriteAllText("test.log", "Tray preference, system/Chinese/English UI, language persistence, localized presets, play on press, quick restart, normal/mini motion and fade, preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+        }
+
+        void CheckTrayMenu()
+        {
+            using (var menu = CreateTrayMenu())
+            {
+                foreach (bool useDark in new[] { true, false })
+                {
+                    TrayMenuRenderer.Apply(menu, useDark);
+                    if (System.Windows.Forms.SystemInformation.HighContrast)
+                    {
+                        if (menu.RenderMode != System.Windows.Forms.ToolStripRenderMode.System)
+                            throw new Exception("Tray menu high contrast");
+                        return;
+                    }
+                    menu.Size = menu.GetPreferredSize(System.Drawing.Size.Empty);
+                    menu.PerformLayout();
+                    menu.Items[1].Select();
+                    using (var image = new System.Drawing.Bitmap(menu.Width, menu.Height))
+                    {
+                        menu.DrawToBitmap(image, menu.ClientRectangle);
+                        var row = menu.Items[1].Bounds;
+                        var selected = image.GetPixel(row.Right - row.Height / 3, row.Top + row.Height / 2);
+                        if ((menu.BackColor.GetBrightness() < 0.5) != useDark ||
+                            (menu.ForeColor.GetBrightness() > 0.5) != useDark ||
+                            selected.ToArgb() == menu.BackColor.ToArgb())
+                            throw new Exception("Tray menu theme or selection");
+                        image.Save(useDark ? "tray-dark.png" : "tray-light.png");
+                    }
+                }
+            }
+        }
+
+        void CheckTrayOption()
+        {
+            if (closeToTray || TrayVisible || HeightNow != 254)
+                throw new Exception("Tray default or mini settings layout");
+            var toggle = new Point(273, 217);
+            var menu = new Point(200, 24);
+            Begin(toggle); End(toggle);
+            if (!closeToTray || ui.CloseToTray != "关闭时保留到托盘" || sheet != Sheet.Settings)
+                throw new Exception("Tray switch");
+            Snapshot("tray-on");
+            Begin(menu); End(menu);
+            if (HeightNow != 206 || !closeToTray) throw new Exception("Mini window height");
+            Begin(menu); End(menu);
+            var label = new Point(85, 217);
+            Begin(label); End(label);
+            if (closeToTray) throw new Exception("Tray switch label");
         }
 
         void CheckLanguages()
@@ -188,7 +239,9 @@ namespace BounceMeter
                 throw new Exception("Manual English");
             Snapshot("manual-en");
             SetLanguage(LanguageMode.System, 0x0409);
+            ApplyAppearance(false);
             Snapshot("menu-en");
+            ApplyAppearance(true);
             SetLanguage(LanguageMode.English);
             mini = false;
             sheet = Sheet.Closed;
@@ -231,14 +284,22 @@ namespace BounceMeter
             string file = Path.GetTempFileName();
             try
             {
+                closeToTray = true;
                 Save(file);
+                closeToTray = false;
                 SetLanguage(LanguageMode.Chinese);
                 presets.Clear();
                 LoadSettings(file);
-                if (ui != UiText.English || languageMode != LanguageMode.English ||
+                if (!closeToTray || ui != UiText.English || languageMode != LanguageMode.English ||
                     PresetName(SplitPreset(presets[2])) != "练习, B")
                     throw new Exception("Persisted language or custom label");
-                File.WriteAllText(file, "3,97,65,Auto,False,True,0,1,65:65:65,0:0:0\n3,97");
+                const string legacy = "3,97,65,Auto,False,True,0,1,65:65:65,0:0:0";
+                File.WriteAllText(file, legacy + ",en");
+                presets.Clear();
+                LoadSettings(file);
+                if (closeToTray || ui != UiText.English)
+                    throw new Exception("Legacy settings should exit on close");
+                File.WriteAllText(file, legacy + "\n3,97");
                 presets.Clear();
                 LoadSettings(file);
                 if (languageMode != LanguageMode.System || presets.Count != 1 ||

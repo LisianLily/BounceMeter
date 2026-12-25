@@ -2,13 +2,13 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.4/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.4/BounceMeter-Win11.zip)** · [1.0.4 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.4)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.5/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.5/BounceMeter-Win11.zip)** · [1.0.5 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.5)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
 | ![五拍，第三拍音量最高](docs/images/multi.png) | ![深色模式下的三种底板](docs/images/dark.png) |
 
-| 迷你窗口 | 音效、外观与语言 |
+| 迷你窗口 | 设置菜单 |
 | --- | --- |
 | ![迷你窗口](docs/images/mini.png) | ![设置菜单](docs/images/menu.png) |
 
@@ -17,6 +17,14 @@
 默认跟随 Windows 显示语言。中文系统使用简体中文，其他语言的系统使用英文。打开右上角菜单，在第三行选择「跟随系统」「简体中文」或「English」。切换立即生效，退出后会记住选择。默认预设名随界面语言切换，自定义名称保持原样。
 
 BounceMeter follows the Windows display language by default. It uses Simplified Chinese for Chinese display languages and English for all others. Open the top-right menu and choose **System**, **简体中文** or **English** in the third row. Your choice takes effect immediately and is remembered across restarts.
+
+## 系统托盘 · System tray
+
+右上角菜单中的「关闭时保留到托盘」默认关闭。开启后，BounceMeter 图标立即出现在系统托盘，启动应用或恢复窗口时也会保留。点击 **×** 或按 **Alt+F4** 会隐藏窗口，播放继续，动画暂停。单击托盘图标可恢复窗口，右键可控制播放或选择「退出」。关闭选项或退出程序会移除图标。如果图标被折叠，点任务栏右侧的 **∧** 展开。更新或卸载前，请先彻底退出程序。
+
+托盘右键菜单跟随 Windows 系统的深浅配色。即使主窗口手动指定了主题，托盘菜单也与系统保持一致。
+
+**Keep in tray on close** is off by default. When enabled, the tray icon stays available whenever BounceMeter is running, even with the window open. Closing the window keeps playback running. Click the tray icon to restore the window, or right-click to play, stop or exit. The tray menu follows the Windows system theme independently of the main window.
 
 ## 安装与卸载
 

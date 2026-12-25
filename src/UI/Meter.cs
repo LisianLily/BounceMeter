@@ -28,7 +28,8 @@ namespace BounceMeter
         {
             get
             {
-                return mini && sheet != Sheet.Presets ? 206 : 540;
+                if (!mini || sheet == Sheet.Presets) return 540;
+                return sheet == Sheet.Settings ? 254 : 206;
             }
         }
 
@@ -64,8 +65,10 @@ namespace BounceMeter
                 windowHandle = new WindowInteropHelper(w).Handle;
                 var source = HwndSource.FromHwnd(windowHandle);
                 source.AddHook(OnSettingsChanged);
+                SyncTrayIcon();
             };
             BindInput(w);
+            BindTray(test);
             w.Activated += (s, e) => FollowWindowsLanguage();
             w.StateChanged += (s, e) =>
             {
@@ -77,7 +80,7 @@ namespace BounceMeter
             };
             w.Closed += (s, e) =>
             {
-                CompositionTarget.Rendering -= Frame;
+                StopAnimation();
                 audio.Stop();
                 if (!test)
                     Save(settingsFile);

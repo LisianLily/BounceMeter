@@ -20,6 +20,7 @@ namespace BounceMeter
                 if (a.Length < 6)
                     return;
                 string language = a.Length > 10 ? a[10] : "auto";
+                closeToTray = a.Length > 11 && a[11] == "True";
                 SetLanguage(language == "zh" ? LanguageMode.Chinese :
                     language == "en" ? LanguageMode.English : LanguageMode.System);
                 int oldTone = a.Length >= 7 ? Clamp(int.Parse(a[6]), 0, 2) : 0;
@@ -58,7 +59,7 @@ namespace BounceMeter
                     languageMode == LanguageMode.English ? "en" : "auto";
                 lines.Insert(0, string.Join(",", audio.Pattern.Beats, audio.Pattern.Bpm, audio.Pattern.Volumes[0],
                     appearance == Appearance.System ? "Auto" : dark.ToString(), mini, win.Topmost,
-                    audio.Pattern.Tones[0], audio.Pattern.Bank, audio.Pattern.Serialize(), language));
+                    audio.Pattern.Tones[0], audio.Pattern.Bank, audio.Pattern.Serialize(), language, closeToTray));
                 File.WriteAllLines(file, lines);
             }
             catch (IOException)

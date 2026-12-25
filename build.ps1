@@ -10,6 +10,7 @@ try {
 
     $refs = 'WindowsBase','PresentationCore','PresentationFramework' |
         ForEach-Object { "/reference:$fx\WPF\$_.dll" }
+    $refs += '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll'
     $sounds = 0..8 | ForEach-Object { "/resource:assets\audio\tone$_.pcm,tone$_.pcm" }
     $sources = Get-ChildItem -Path src,tests -File -Recurse -Filter '*.cs' |
         Sort-Object FullName | ForEach-Object { $_.FullName }

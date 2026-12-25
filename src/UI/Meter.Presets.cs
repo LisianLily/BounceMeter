@@ -234,6 +234,7 @@ namespace BounceMeter
                     string[] parts = SplitPreset(presets[i]);
                     audio.Pattern.Beats = int.Parse(parts[0]);
                     audio.Pattern.Bpm = int.Parse(parts[1]);
+                    UpdateTrayTempo();
                     if (parts.Length >= 4) audio.Pattern.Restore(parts[2], parts[3]);
                     sheet = Sheet.Closed;
                 }

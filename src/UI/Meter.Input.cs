@@ -69,6 +69,14 @@ namespace BounceMeter
                     SetLanguage((LanguageMode)choice);
                     return;
                 }
+
+                if (row == 3 && p.X >= 17 && p.X <= 303)
+                {
+                    closeToTray = !closeToTray;
+                    SyncTrayIcon();
+                    InvalidateVisual();
+                    return;
+                }
             }
             else
             {
