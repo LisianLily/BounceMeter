@@ -21,6 +21,7 @@ namespace BounceMeter
         }
 
         Sheet sheet;
+        bool StageVisible { get { return sheet == Sheet.Closed || (!mini && sheet == Sheet.Settings); } }
         enum DragTarget { None = -1, Beats, Bpm, Tempo, Window, Lane, Button, PresetList }
         DragTarget drag = DragTarget.None;
         int HeightNow
@@ -54,6 +55,7 @@ namespace BounceMeter
             Host.Children.Add(this);
             for (int i = 0; i < padOffsets.Length; i++)
                 padOffsets[i] = new TranslateTransform();
+            SetLanguage(LanguageMode.System);
             if (!test)
                 LoadSettings(settingsFile);
             ApplyAppearance(WindowsDark());
@@ -64,6 +66,7 @@ namespace BounceMeter
                 source.AddHook(OnSettingsChanged);
             };
             BindInput(w);
+            w.Activated += (s, e) => FollowWindowsLanguage();
             w.StateChanged += (s, e) =>
             {
                 if (w.WindowState != WindowState.Minimized)

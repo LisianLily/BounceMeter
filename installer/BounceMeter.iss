@@ -28,6 +28,7 @@ UsePreviousTasks=yes
 WizardStyle=modern
 ShowLanguageDialog=no
 LanguageDetectionMethod=uilanguage
+UsePreviousLanguage=no
 MinVersion=10.0.22000
 SetupIconFile=..\assets\icon\BounceMeter.ico
 UninstallDisplayIcon={app}\{#AppExe}

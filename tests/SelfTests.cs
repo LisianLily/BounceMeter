@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -8,7 +9,7 @@ namespace BounceMeter
 {
     internal sealed partial class Meter
     {
-        void Snapshot(string name)
+        RenderTargetBitmap Snapshot(string name)
         {
             InvalidateVisual();
             Host.Measure(new Size(320, HeightNow));
@@ -20,13 +21,35 @@ namespace BounceMeter
             png.Frames.Add(BitmapFrame.Create(bmp));
             using (var f = File.Create(name + ".png"))
                 png.Save(f);
+            return bmp;
+        }
+
+        void CheckPin(string theme)
+        {
+            var pin = new Point(160, 24);
+            foreach (bool pinned in new[] { false, true })
+            {
+                Begin(pin);
+                End(pin);
+                until = 0;
+                var frame = Snapshot(theme + (pinned ? "-pinned" : "-unpinned"));
+                var pixel = new byte[4];
+                frame.CopyPixels(new Int32Rect(160, 24, 1, 1), pixel, 4, 0);
+                Color expected = ((SolidColorBrush)(pinned ? active : bg)).Color;
+                if (win.Topmost != pinned || pixel[0] != expected.B || pixel[1] != expected.G || pixel[2] != expected.R)
+                    throw new Exception("Pin fill does not match window state: " + theme);
+            }
         }
 
         internal void Test()
         {
+            if (languageMode != LanguageMode.System || ui != ResolveLanguage(LanguageMode.System, GetUserDefaultUILanguage()))
+                throw new Exception("Initial display language");
+            SetLanguage(LanguageMode.Chinese);
             appearance = Appearance.Light;
             ApplyAppearance(true);
             Snapshot("light");
+            CheckPin("light");
             var point = new Point(155, 155);
             Begin(point);
             End(point);
@@ -60,7 +83,7 @@ namespace BounceMeter
             SelectRow(new Point(248, 137));
             if (nameInput.Text != "5 拍 77 BPM") throw new Exception("default name");
             Snapshot("name-light");
-            FinishNameEditor(true);
+            ClickEditorButton("保存");
             audio.Pattern.Volumes[2] = 0;
             audio.Pattern.Tones[4] = 0;
             sheet = Sheet.Presets;
@@ -93,6 +116,7 @@ namespace BounceMeter
             mini = true;
             Resize();
             Snapshot("mini");
+            CheckPin("dark-mini");
             sheet = Sheet.Settings;
             Resize();
             SelectRow(new Point(160, 73));
@@ -119,7 +143,9 @@ namespace BounceMeter
             OnSettingsChanged(IntPtr.Zero, 0x001A, IntPtr.Zero, IntPtr.Zero, ref handled);
             if (dark != WindowsDark())
                 throw new Exception("theme notification");
+            SetLanguage(LanguageMode.System, 0x0804);
             Snapshot("menu");
+            SetLanguage(LanguageMode.Chinese);
             SelectRow(new Point(90, 73));
             if (audio.Pattern.Bank != 0)
                 throw new Exception("Woodblocks");
@@ -142,7 +168,91 @@ namespace BounceMeter
             CheckDarkPalette();
             CheckPlaybackMotion(false);
             CheckPlaybackMotion(true);
-            File.WriteAllText("test.log", "Play on press, quick restart, normal/mini motion and fade, preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+            CheckLanguages();
+            File.WriteAllText("test.log", "System/Chinese/English UI, language persistence, localized presets, play on press, quick restart, normal/mini motion and fade, preset naming, renaming, cancellation, dark palette, 17 tempo presets, BPM 20-300, TAP, drag, double tap, preset, per-beat gain/mute/voice OK. 137 and 300 BPM onset tests passed. waveOut failed=" + failed + ", position=" + pos);
+        }
+
+        void CheckLanguages()
+        {
+            if (ResolveLanguage(LanguageMode.System, 0x0804) != UiText.Chinese ||
+                ResolveLanguage(LanguageMode.System, 0x0404) != UiText.Chinese ||
+                ResolveLanguage(LanguageMode.System, 0x0409) != UiText.English ||
+                ResolveLanguage(LanguageMode.System, 0x040c) != UiText.English)
+                throw new Exception("Display language fallback");
+
+            sheet = Sheet.Settings;
+            var english = new Point(254, 169);
+            Begin(english); End(english);
+            FollowWindowsLanguage();
+            if (ui != UiText.English || languageMode != LanguageMode.English)
+                throw new Exception("Manual English");
+            Snapshot("manual-en");
+            SetLanguage(LanguageMode.System, 0x0409);
+            Snapshot("menu-en");
+            SetLanguage(LanguageMode.English);
+            mini = false;
+            sheet = Sheet.Closed;
+            switched = -1000;
+            audio.Pattern.Beats = 1;
+            audio.Pattern.Bpm = 120;
+            Resize();
+            Snapshot("main-en");
+            presets.Clear();
+            sheet = Sheet.Presets;
+            ShowNameEditor();
+            if (nameInput.Text != "1 beat · 120 BPM") throw new Exception("Singular beat");
+            ClickEditorButton("Cancel");
+            audio.Pattern.Beats = 4;
+            ShowNameEditor();
+            if (nameInput.Text != "4 beats · 120 BPM") throw new Exception("Plural beats");
+            Snapshot("name-en");
+            ClickEditorButton("Save");
+            if (SplitPreset(presets[0])[4] != "") throw new Exception("Stored localized label");
+            presets.Add("3,97,,,3 拍 97 BPM");
+            presets.Add("7,150,,,练习, B");
+            sheet = Sheet.Presets;
+            ResetPresetPanel();
+            Snapshot("presets-en");
+            if (PresetName(SplitPreset(presets[1])) != "3 beats · 97 BPM")
+                throw new Exception("Legacy generated label");
+            ShowNameEditor();
+            nameInput.Text = "练习, B draft";
+            SetLanguage(LanguageMode.System, 0x0804);
+            if (nameInput.Text != "练习, B draft") throw new Exception("Draft lost");
+            ClickEditorButton("取消");
+            if (PresetName(SplitPreset(presets[0])) != "4 拍 120 BPM")
+                throw new Exception("Localized automatic label");
+            SetLanguage(LanguageMode.English);
+            editing = true;
+            pendingDelete = 0;
+            Snapshot("delete-en");
+            ResetPresetPanel();
+
+            string file = Path.GetTempFileName();
+            try
+            {
+                Save(file);
+                SetLanguage(LanguageMode.Chinese);
+                presets.Clear();
+                LoadSettings(file);
+                if (ui != UiText.English || languageMode != LanguageMode.English ||
+                    PresetName(SplitPreset(presets[2])) != "练习, B")
+                    throw new Exception("Persisted language or custom label");
+                File.WriteAllText(file, "3,97,65,Auto,False,True,0,1,65:65:65,0:0:0\n3,97");
+                presets.Clear();
+                LoadSettings(file);
+                if (languageMode != LanguageMode.System || presets.Count != 1 ||
+                    ui != ResolveLanguage(LanguageMode.System, GetUserDefaultUILanguage()))
+                    throw new Exception("Legacy language setting");
+            }
+            finally { File.Delete(file); }
+            sheet = Sheet.Settings;
+            SelectRow(new Point(160, 169));
+            if (ui != UiText.Chinese || languageMode != LanguageMode.Chinese)
+                throw new Exception("Manual Chinese");
+            SelectRow(new Point(66, 169));
+            if (languageMode != LanguageMode.System || ui != ResolveLanguage(languageMode, GetUserDefaultUILanguage()))
+                throw new Exception("Follow Windows");
         }
 
         void CheckPlaybackMotion(bool compact)
@@ -199,8 +309,26 @@ namespace BounceMeter
             sheet = Sheet.Presets;
             ShowNameEditor();
             Snapshot("name-dark");
-            FinishNameEditor(false);
+            ClickEditorButton("取消");
             sheet = Sheet.Closed;
+        }
+
+        void ClickEditorButton(string caption)
+        {
+            var panel = (StackPanel)((Border)nameOverlay.Child).Child;
+            var buttons = (Grid)panel.Children[panel.Children.Count - 1];
+            foreach (Button button in buttons.Children)
+            {
+                if (!caption.Equals(button.Content)) continue;
+                button.ApplyTemplate();
+                var pill = button.Template.FindName("Pill", button) as Border;
+                if (pill == null || pill.CornerRadius.TopLeft < 20)
+                    throw new Exception("Missing rounded editor button");
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (nameOverlay != null) throw new Exception("Editor did not close");
+                return;
+            }
+            throw new Exception("Missing editor action " + caption);
         }
 
         void CheckPresetPanel()
@@ -238,7 +366,7 @@ namespace BounceMeter
             FinishNameEditor(false);
             SelectRow(save);
             if (nameInput.Text != "每日练习, A 段") throw new Exception("cancel label");
-            FinishNameEditor(true);
+            ClickEditorButton("更新");
             if (presets.Count != 7) throw new Exception("update slot");
             presets.Add("7,120");
             presets.Add("8,150");
@@ -252,7 +380,7 @@ namespace BounceMeter
             SelectRow(bottom);
             if (nameInput.Text != "8 拍 150 BPM") throw new Exception("legacy name");
             nameInput.Text = "慢练, 加速";
-            FinishNameEditor(true);
+            ClickEditorButton("保存");
             if (PresetName(SplitPreset(presets[8])) != "慢练, 加速") throw new Exception("rename");
             string temporaryFile = Path.GetTempFileName();
             try
@@ -364,7 +492,7 @@ namespace BounceMeter
             int count = 0, previous = -20000;
             for (int i = 0; i < 6000; i++)
             {
-                int voice = (i / 16) % (banks.Length * 3);
+                int voice = (i / 16) % (UiText.English.Sounds.Length * 3);
                 for (int k = 0; k < 4; k++)
                 {
                     settings.Tones[k] = voice % 3;

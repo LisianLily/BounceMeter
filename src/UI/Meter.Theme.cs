@@ -15,12 +15,6 @@ namespace BounceMeter
         }
 
         Appearance appearance;
-        static readonly string[] appearances =
-        {
-            "跟随系统",
-            "浅色",
-            "深色"
-        };
         static bool WindowsDark()
         {
             try
@@ -50,6 +44,8 @@ namespace BounceMeter
         IntPtr OnSettingsChanged(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             // WM_SETTINGCHANGE and WM_THEMECHANGED are broadcast to top-level windows.
+            if (msg == 0x001A)
+                FollowWindowsLanguage();
             if (appearance == Appearance.System && (msg == 0x001A || msg == 0x031A))
             {
                 bool next = WindowsDark();

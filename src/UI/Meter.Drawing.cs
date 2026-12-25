@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
@@ -33,7 +32,7 @@ namespace BounceMeter
             {
                 if (labels.Count > 600)
                     labels.Clear();
-                t = labels[key] = new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(new FontFamily(font), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                t = labels[key] = new FormattedText(s, ui.Culture, FlowDirection.LeftToRight, new Typeface(new FontFamily(font), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             }
 
             dc.DrawText(t, new Point(left ? x : x - t.Width / 2, y - t.Height / 2));
@@ -67,13 +66,17 @@ namespace BounceMeter
                     for (int j = 0; j < 2; j++)
                         Box(63 + i * 7, 19 + j * 7, 3, 3, 2, muted);
             Icon(mini ? "\uE740" : "\uE73F", 120, 24, dark ? active : ink);
-            Icon(win.Topmost ? "\uE840" : "\uE718", 160, 24, win.Topmost ? active : muted);
+            Icon("\uE718", 160, 24, win.Topmost ? active : muted);
+            // The Fluent fill glyph supplies only the head. Keep the same pin and needle underneath.
+            if (win.Topmost)
+                Icon("\uE842", 160, 24, active);
             Icon("\uE700", 200, 24, dark ? active : ink, 19);
             Box(235, 23, 16, 1.5, 0.75, muted);
             Icon("\uE8BB", 291, 24, muted, 15);
-            if (sheet == Sheet.Presets)
+            if (!StageVisible)
             {
-                DrawPresets();
+                if (sheet == Sheet.Presets) DrawPresets();
+                else DrawSettings();
                 dc = null;
                 return;
             }
@@ -81,9 +84,9 @@ namespace BounceMeter
             if (!mini)
             {
                 Box(10, 295, 300, 171, 17, bg, edge, 1.5);
-                Text("BEATS", 53, 319, 13, muted, true);
+                Text(ui.Beats, 53, 319, 13, muted, true);
                 Text("BPM", 127, 319, 13, muted, true);
-                Text("TEMPO", 231, 319, 13, muted, true);
+                Text(ui.Tempo, 231, 319, 13, muted, true);
                 Box(19, 383, 282, 26, 7, band);
                 dc.PushClip(new RectangleGeometry(new Rect(18, 339, 284, 114)));
                 for (int c = 0; c < 3; c++)
@@ -104,7 +107,7 @@ namespace BounceMeter
             bool flash = clock.ElapsedMilliseconds - lastTap < 140;
             if (flash) redrawAt = Math.Min(redrawAt, lastTap + 140);
             Pill(236, Bottom, flash ? band : plate);
-            Text("TAP", 236, Bottom, 17, dark || flash ? active : muted, true);
+            Text(ui.Tap, 236, Bottom, 17, dark || flash ? active : muted, true);
             if (sheet == Sheet.Settings)
                 DrawSettings();
             bool notifying = clock.ElapsedMilliseconds < until;
@@ -112,7 +115,7 @@ namespace BounceMeter
             if (notifying || (playing && failedAtDraw && sheet == Sheet.Closed))
             {
                 Box(49, 65, 222, 34, 16, ink);
-                Text(notifying ? notice : "音频不可用 · 仅显示节拍", 160, 82, 13, bg);
+                Text(notifying ? notice : ui.NoAudio, 160, 82, 13, bg);
             }
 
             if (NeedsAnimation)
@@ -142,24 +145,22 @@ namespace BounceMeter
             }
         }
 
-        static readonly string[] banks =
-        {
-            "Woodblocks",
-            "Click",
-            "Sticks"
-        };
-        static readonly double bankWidth = 282.0 / banks.Length;
+        const double ChoiceWidth = 94;
+
         void DrawSettings()
         {
-            Box(8, 46, 304, 105, 13, bg, edge);
-            Box(17, 53, 286, 40, 10, plate);
-            Box(19 + audio.Pattern.Bank * bankWidth, 55, bankWidth, 36, 9, bg, edge);
-            for (int i = 0; i < banks.Length; i++)
-                Text(banks[i], 19 + (i + 0.5) * bankWidth, 73, 13, i == audio.Pattern.Bank ? active : muted, true);
-            Box(17, 101, 286, 40, 10, plate);
-            Box(19 + (int)appearance * 94, 103, 94, 36, 9, bg, edge);
-            for (int i = 0; i < appearances.Length; i++)
-                Text(appearances[i], 66 + i * 94, 121, 14, i == (int)appearance ? active : muted, true);
+            Box(8, 46, 304, 153, 13, bg, edge);
+            DrawChoices(73, ui.Sounds, audio.Pattern.Bank, 13);
+            DrawChoices(121, ui.Themes, (int)appearance, 14);
+            DrawChoices(169, ui.Languages, (int)languageMode, 14);
+        }
+
+        void DrawChoices(double y, string[] items, int picked, double size)
+        {
+            Box(17, y - 20, 286, 40, 10, plate);
+            Box(19 + picked * ChoiceWidth, y - 18, ChoiceWidth, 36, 9, bg, edge);
+            for (int i = 0; i < items.Length; i++)
+                Text(items[i], 19 + (i + 0.5) * ChoiceWidth, y, size, i == picked ? active : muted, true);
         }
     }
 }

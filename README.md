@@ -2,15 +2,21 @@
 
 适用于 Windows 11 的悬浮节拍器。小球落在底板上时响一拍，接着跳向下一拍。每一列代表一拍，柱高表示音量，底板颜色表示音色。把窗口置顶，就能一边看谱一边跟拍。
 
-**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.3/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.3/BounceMeter-Win11.zip)** · [1.0.3 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.3)
+**[下载安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.4/BounceMeter-Setup.exe)** · **[下载免安装版](https://github.com/LisianLily/BounceMeter/releases/download/1.0.4/BounceMeter-Win11.zip)** · [1.0.4 发布说明与校验值](https://github.com/LisianLily/BounceMeter/releases/tag/1.0.4)
 
 | 五拍练习 | 深色模式 |
 | --- | --- |
 | ![五拍，第三拍音量最高](docs/images/multi.png) | ![深色模式下的三种底板](docs/images/dark.png) |
 
-| 迷你窗口 | 音效与外观 |
+| 迷你窗口 | 音效、外观与语言 |
 | --- | --- |
 | ![迷你窗口](docs/images/mini.png) | ![设置菜单](docs/images/menu.png) |
+
+## 界面语言 · Language
+
+默认跟随 Windows 显示语言。中文系统使用简体中文，其他语言的系统使用英文。打开右上角菜单，在第三行选择「跟随系统」「简体中文」或「English」。切换立即生效，退出后会记住选择。默认预设名随界面语言切换，自定义名称保持原样。
+
+BounceMeter follows the Windows display language by default. It uses Simplified Chinese for Chinese display languages and English for all others. Open the top-right menu and choose **System**, **简体中文** or **English** in the third row. Your choice takes effect immediately and is remembered across restarts.
 
 ## 安装与卸载
 
@@ -24,8 +30,8 @@
 
 ## 开始练习
 
-1. 上下拖动 **BEATS** 选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用 **TEMPO** 选择速度术语。三个滚轮都支持鼠标滚轮和触控。
-2. 按空格或按下左下角播放键即可开始，再按一次停止。鼠标和触屏均在按下时响应。要跟随一段音乐，按节奏连续点击 **TAP**，程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
+1. 上下拖动「拍数」（BEATS）选择每小节 1–16 拍。用 **BPM** 调整到每分钟 20–300 拍，也可以用「速度标记」（TEMPO）选择速度术语。三个滚轮都支持鼠标滚轮和触控。
+2. 按空格或按下左下角播放键即可开始，再按一次停止。鼠标和触屏均在按下时响应。要跟随一段音乐，按节奏连续点击「敲击测速」（TAP），程序会根据最近最多六次点击估算速度。停顿超过 3.1 秒会重新计数。
 3. 按住任意一列上下拖动调节该拍音量。拖到 0% 即可静音，拍位仍然保留。双击或双轻触该列切换音色。浅色模式下三种底板为灰、白、黑，深色模式下依次为棕色、深灰橙边和亮橙色。
 4. 打开左上角文件夹，点击「保存」。输入名称，例如“副歌练习”，或保留默认名称“4 拍 120 BPM”。名称留空时自动使用默认名称。若拍数和速度与已有预设相同，点击「更新」可修改原预设。程序保留最近九组预设。
 
@@ -59,7 +65,7 @@ TEMPO 滚轮用意大利语速度术语快速选速。下表是参考 iOS 录屏
 
 ## 窗口与快捷键
 
-拖动顶栏的六个点移动窗口，迷你模式下拖动 BPM 数字。双箭头切换窗口大小，图钉控制置顶，横线最小化。菜单中可以选择 Woodblocks、Click 或 Sticks 音效组，外观可跟随 Windows 应用模式，也可固定为浅色或深色。
+拖动顶栏的六个点移动窗口，迷你模式下拖动 BPM 数字。双箭头切换窗口大小，实心图钉表示已置顶，空心图钉表示未置顶，横线最小化。菜单中可以选择木鱼（Woodblocks）、滴答（Click）或鼓棒（Sticks）音效组。外观可跟随 Windows 应用模式，也可固定为浅色或深色。
 
 | 快捷键 | 窗口获得焦点时的操作 |
 | --- | --- |

@@ -19,9 +19,12 @@ namespace BounceMeter
                 string[] a = lines[0].Split(',');
                 if (a.Length < 6)
                     return;
+                string language = a.Length > 10 ? a[10] : "auto";
+                SetLanguage(language == "zh" ? LanguageMode.Chinese :
+                    language == "en" ? LanguageMode.English : LanguageMode.System);
                 int oldTone = a.Length >= 7 ? Clamp(int.Parse(a[6]), 0, 2) : 0;
                 if (a.Length >= 8)
-                    audio.Pattern.Bank = Clamp(int.Parse(a[7]), 0, banks.Length - 1);
+                    audio.Pattern.Bank = Clamp(int.Parse(a[7]), 0, ui.Sounds.Length - 1);
                 audio.Pattern.Beats = Clamp(int.Parse(a[0]), 1, 16);
                 audio.Pattern.Bpm = Clamp(int.Parse(a[1]), TempoScale.MinBpm, TempoScale.MaxBpm);
                 int oldVolume = Clamp(int.Parse(a[2]), 0, 100);
@@ -41,7 +44,7 @@ namespace BounceMeter
             }
             catch (Exception)
             {
-                Notify("无法读取设置");
+                Notify(ui.ReadError);
             }
         }
 
@@ -51,7 +54,11 @@ namespace BounceMeter
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 var lines = new List<string>(presets);
-                lines.Insert(0, string.Join(",", audio.Pattern.Beats, audio.Pattern.Bpm, audio.Pattern.Volumes[0], appearance == Appearance.System ? "Auto" : dark.ToString(), mini, win.Topmost, audio.Pattern.Tones[0], audio.Pattern.Bank, audio.Pattern.Serialize()));
+                string language = languageMode == LanguageMode.Chinese ? "zh" :
+                    languageMode == LanguageMode.English ? "en" : "auto";
+                lines.Insert(0, string.Join(",", audio.Pattern.Beats, audio.Pattern.Bpm, audio.Pattern.Volumes[0],
+                    appearance == Appearance.System ? "Auto" : dark.ToString(), mini, win.Topmost,
+                    audio.Pattern.Tones[0], audio.Pattern.Bank, audio.Pattern.Serialize(), language));
                 File.WriteAllLines(file, lines);
             }
             catch (IOException)

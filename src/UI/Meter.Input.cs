@@ -48,9 +48,10 @@ namespace BounceMeter
             int row = Math.Max(0, (int)((p.Y - 49) / 48));
             if (sheet == Sheet.Settings)
             {
+                int choice = Clamp((int)((p.X - 19) / ChoiceWidth), 0, 2);
                 if (row == 0)
                 {
-                    audio.Pattern.Bank = Clamp((int)((p.X - 19) / bankWidth), 0, banks.Length - 1);
+                    audio.Pattern.Bank = choice;
                     until = 0;
                     InvalidateVisual();
                     return;
@@ -58,8 +59,14 @@ namespace BounceMeter
 
                 if (row == 1)
                 {
-                    appearance = (Appearance)Clamp((int)((p.X - 19) / 94), 0, 2);
+                    appearance = (Appearance)choice;
                     ApplyAppearance(WindowsDark());
+                    return;
+                }
+
+                if (row == 2)
+                {
+                    SetLanguage((LanguageMode)choice);
                     return;
                 }
             }
@@ -213,7 +220,7 @@ namespace BounceMeter
                 else if (p.X < 180)
                 {
                     win.Topmost = !win.Topmost;
-                    Notify(win.Topmost ? "已置顶" : "已取消置顶");
+                    Notify(win.Topmost ? ui.Pinned : ui.Unpinned);
                 }
                 else if (p.X < 221)
                     sheet = sheet == Sheet.Settings ? Sheet.Closed : Sheet.Settings;
@@ -251,9 +258,9 @@ namespace BounceMeter
                     Voice();
                     break;
                 case Key.B:
-                    audio.Pattern.Bank = (audio.Pattern.Bank + 1) % banks.Length;
+                    audio.Pattern.Bank = (audio.Pattern.Bank + 1) % ui.Sounds.Length;
                     if (sheet == Sheet.Closed)
-                        Notify(banks[audio.Pattern.Bank]);
+                        Notify(ui.Sounds[audio.Pattern.Bank]);
                     else
                         InvalidateVisual();
                     break;

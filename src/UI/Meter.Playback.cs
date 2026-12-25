@@ -51,7 +51,7 @@ namespace BounceMeter
         {
             FlushWindowMove();
             long now = clock.ElapsedMilliseconds;
-            bool visible = sheet != Sheet.Presets && win.WindowState != System.Windows.WindowState.Minimized;
+            bool visible = StageVisible && win.WindowState != System.Windows.WindowState.Minimized;
             if (visible)
             {
                 if (now >= redrawAt || failedAtDraw != audio.Failed)

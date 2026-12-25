@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
@@ -54,15 +53,15 @@ namespace BounceMeter
 
         string TempoCaption(int beats, int bpm)
         {
-            return beats + " 拍  ·  " + TempoScale.At(TempoScale.NearestIndex(bpm)).Name;
+            return ui.BeatCount(beats.ToString()) + "  ·  " + TempoScale.At(TempoScale.NearestIndex(bpm)).Name;
         }
 
         void DrawPresets()
         {
             string key = PresetKey();
             bool update = presets.Exists(item => SameSlot(item, key));
-            Text("节拍预设", 17, 68, 21, ink, true, left: true);
-            Text("完成", 286, 69, 14, active, true);
+            Text(ui.Presets, 17, 68, 21, ink, true, left: true);
+            Text(ui.Done, 286, 69, 14, active, true);
 
             Box(14, 94, 292, 90, 17, presetTint);
             DrawSpeed(audio.Pattern.Bpm, 30, 123, 32, ink);
@@ -70,11 +69,11 @@ namespace BounceMeter
             bool pressed = drag == DragTarget.Button && saveButton.Contains(down) && !moved;
             dc.PushOpacity(pressed ? 0.7 : 1);
             Box(204, 116, 88, 42, 21, active);
-            Icon(update ? "\uE74E" : "\uE710", 226, 137, bg, 14);
-            Text(update ? "更新" : "保存", 260, 137, 15, bg, true);
+            Icon(update ? "\uE74E" : "\uE710", update && ui == UiText.English ? 221 : 226, 137, bg, 14);
+            Text(update ? ui.Update : ui.Save, 258, 137, 14, bg, true);
             dc.Pop();
 
-            Text("已保存", 18, 210, 14, ink, true, left: true);
+            Text(ui.Saved, 18, 210, 14, ink, true, left: true);
             Text(presets.Count + " / " + PresetLimit, 82, 210, 12, muted);
             if (presets.Count == 0)
             {
@@ -82,7 +81,7 @@ namespace BounceMeter
                 return;
             }
 
-            Text(editing ? "取消" : "编辑", 286, 210, 14, active, true);
+            Text(editing ? ui.Cancel : ui.Edit, 280, 210, 14, active, true);
             dc.PushClip(new RectangleGeometry(new Rect(13, ListTop, 294, ListHeight)));
             for (int i = 0; i < presets.Count; i++)
             {
@@ -147,7 +146,7 @@ namespace BounceMeter
 
             string name = PresetName(parts);
             double maxWidth = pendingDelete == i ? 85 : editing ? 135 : 175;
-            var title = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            var title = new FormattedText(name, ui.Culture, FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal,
                     FontWeights.SemiBold, FontStretches.Normal), 15, current ? active : ink,
                 VisualTreeHelper.GetDpi(this).PixelsPerDip)
@@ -157,14 +156,14 @@ namespace BounceMeter
             dc.DrawText(title, new Point(80, y - 11 - title.Height / 2));
             if (pendingDelete == i)
             {
-                Text("删除预设？", 80, y + 11, 12.5, presetDanger, left: true);
-                Text("取消", 191, y, 14, muted, true);
+                Text(ui.ConfirmDelete, 80, y + 11, 12.5, presetDanger, left: true);
+                Text(ui.Cancel, 191, y, 14, muted, true);
                 Box(226, y - 18, 70, 36, 18, presetDanger);
-                Text("删除", 261, y, 14, bg, true);
+                Text(ui.Delete, 261, y, 14, bg, true);
                 return;
             }
 
-            string summary = DefaultName(parts[0] + "," + parts[1]);
+            string summary = ui.DefaultName(parts[0], parts[1]);
             Text(name == summary ? TempoScale.At(TempoScale.NearestIndex(bpm)).Name : summary,
                 80, y + 11, 12.5, muted, left: true);
             if (editing)
@@ -190,8 +189,8 @@ namespace BounceMeter
             for (int i = 0; i < 3; i++)
                 Box(119 + i * 30, 347, 22, 6, 3, i == 1 ? active : presetBar);
             dc.DrawEllipse(active, null, new Point(160, 308), 7, 7);
-            Text("还没有预设", 160, 384, 16, ink, true);
-            Text("点击上方“保存”，下次一键调用", 160, 411, 13, muted);
+            Text(ui.EmptyTitle, 160, 384, 16, ink, true);
+            Text(ui.EmptyHint, 160, 411, 13, muted);
         }
 
         void SelectPreset(Point p)
